@@ -5,7 +5,7 @@ Object.assign(SYMBOLS,{"FUT:GC":"GC=F","FUT:SI":"SI=F","FUT:PL":"PL=F","FUT:BZ":
 const INDEX=new Set(Object.keys(SYMBOLS).filter(k=>SYMBOLS[k].startsWith('^')));
 const cache=new Map(),pending=new Map();
 async function pull(key,range){
- const symbol=SYMBOLS[key],interval=range==='1T'?'5m':'1d',period=range==='1T'?'1d':range==='1J'?'1y':'5d';
+ const symbol=SYMBOLS[key],interval=range==='MAX'?'1mo':range==='1T'?'5m':'1d',period=range==='MAX'?'max':range==='1T'?'1d':range==='1J'?'1y':'5d';
  const response=await fetch('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range='+period+'&interval='+interval,{signal:AbortSignal.timeout(9000),headers:{Accept:'application/json'}});
  if(!response.ok)throw Error('HTTP '+response.status);
  const raw=await response.json(),r=raw?.chart?.result?.[0],m=r?.meta;
@@ -31,8 +31,8 @@ async function pull(key,range){
   const pct=prior&&Number.isFinite(base)&&base>0&&Math.abs(prior.price-base)/base<=0.002?(intra.price/base-1)*100:null;
   return {...intra,range:'Q',points:undefined,pct,quoteBasis:'intraday-confirmed',previousClose:undefined};
  }
- if(range!=='1T'&&Math.abs(last.price-price)/price>0.015)throw Error('Quote/history mismatch');
- const pct=range==='1T'?null:(price/prev.price-1)*100;
+ if(range!=='1T'&&range!=='MAX'&&Math.abs(last.price-price)/price>0.015)throw Error('Quote/history mismatch');
+ const pct=['1T','MAX'].includes(range)?null:(price/prev.price-1)*100;
  // Use provider session metadata only for the actual date of the intraday series.
  const zone=typeof m.exchangeTimezoneName==='string'?m.exchangeTimezoneName:null;
  let timezone=null,session=null;
@@ -44,13 +44,13 @@ async function pull(key,range){
  }catch(e){timezone=null;session=null;}
 
  const previousClose=range==='1T'&&Number.isFinite(m.chartPreviousClose)&&m.chartPreviousClose>0?m.chartPreviousClose:null;
- return {symbol:key,providerSymbol:symbol,range,previousClose,source:'Yahoo Finance (Test)',exchange:m.exchangeName,currency:m.currency,timezone,session,asOf:new Date(time).toISOString(),price,pct,kind:range==='1T'?'intraday':'daily-close',points:range==='Q'?undefined:points};
+ return {symbol:key,providerSymbol:symbol,range,previousClose,source:'Yahoo Finance (Test)',exchange:m.exchangeName,currency:m.currency,timezone,session,asOf:new Date(time).toISOString(),price,pct,kind:range==='MAX'?'monthly-close':range==='1T'?'intraday':'daily-close',points:range==='Q'?undefined:points};
 }
 async function load(key,range){const k=key+':'+range;const c=cache.get(k);if(c&&Date.now()-c.at<600000)return c.value;if(pending.has(k))return pending.get(k);const p=pull(key,range).then(value=>{cache.set(k,{at:Date.now(),value});return value;}).finally(()=>pending.delete(k));pending.set(k,p);return p;}
 module.exports=async(req,res)=>{
  if(req.method!=='GET')return res.status(405).end();
  const range=String(req.query.range||'Q'),symbols=String(req.query.symbols||'').split(',');
- if(!['Q','1T','1W','1J'].includes(range)||symbols.length>13||symbols.some(s=>!Object.hasOwn(SYMBOLS,s))||(range!=='Q'&&symbols.length!==1))return res.status(400).json({error:'invalid request'});
+ if(!['Q','1T','1W','1J','MAX'].includes(range)||symbols.length>13||symbols.some(s=>!Object.hasOwn(SYMBOLS,s))||(range!=='Q'&&symbols.length!==1))return res.status(400).json({error:'invalid request'});
  const out={},errors={};for(let i=0;i<symbols.length;i+=4)await Promise.all(symbols.slice(i,i+4).map(async k=>{try{out[k]=await load(k,range);}catch(e){errors[k]=String(e.message).slice(0,100);}}));
  res.setHeader('Cache-Control',Object.keys(errors).length?'no-store':'public, s-maxage=600');
  return res.status(Object.keys(out).length?200:502).json({quotes:out,errors});
