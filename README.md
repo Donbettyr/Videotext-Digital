@@ -10,3 +10,9 @@ Videotext-App für Tablet und Smartphone. Vercel: Repository importieren, Framew
 
 ## Prüfung
 JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft; echter API-Abruf und Browser-End-to-End-Test in Vercel noch offen. Keine API-Schlüssel nötig. Keine Supabase-Datenbank nötig.
+
+## v0.2.0
+- Fullscreen start screen, fullscreen toggle in every layout, manifest display fullscreen where supported.
+- ECB daily reference rates and Kraken public EUR tickers via `/api/finance`; no fake market quotes.
+- TradingView official embedded market quotes for stocks, indices and commodities; some symbols may be delayed or unavailable. No native simulated charts.
+- Source links: https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/ ; https://docs.kraken.com/api/ ; https://www.tradingview.com/widget/
