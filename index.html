@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TEXT+ Videotext v0.4.0</title>
+<title>TEXT+ Videotext v0.4.1</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -524,7 +524,7 @@
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>TEXT+</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.4.0</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>TEXT+</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.4.1</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -1686,7 +1686,7 @@ const PAGES = {
       ...SAMPLE.sport.bl3.matchesCur.filter(m => m.live)
     ];
     const quickMarkets = [
-      { a: ASSET_MAP.get("dax"), p: 701 },
+      { a: ASSET_MAP.get("dax"), p: 711 },
       { a: ASSET_MAP.get("ndx"), p: 703 },
       { a: ASSET_MAP.get("eurusd"), p: 700 },
       { a: ASSET_MAP.get("btc"), p: 710 },
@@ -1711,7 +1711,7 @@ const PAGES = {
       }),
       blankRow(),
       sepRow(w),
-      row(seg(" MÄRKTE: EZB / Kraken / TradingView", "y")),
+      row(seg(" MÄRKTE: letzter verfügbarer Stand", "y")),
       ...quickMarkets.map(({ a, p }) => row(
         seg(" " + pad(a.name, mNameW), "w") +
         seg(padL(fmtPrice(a), 11), "c") +
@@ -1915,68 +1915,10 @@ const PAGES = {
   },
 
   700: w => {
-    const wide = w >= 46;
-    const suffixW = wide ? 8 : 2;
-    const nameW = w - 21 - suffixW;
-    const left = [barRow("Welt-Indizes (Antippen)", w)];
-
-    const addGrp = (lbl, grpKey) => {
-      left.push(row(seg(" " + lbl, "y")));
-      SAMPLE.markets.indices.filter(x => x.grp === grpKey).forEach(idx => {
-        const attrs = idx.page ? `data-go="${idx.page}"` : `data-asset="${idx.id}"`;
-        const hint = idx.page ? (wide ? " ›Aktien" : " ›") : " ".repeat(suffixW);
-        left.push(row(
-          seg(" " + pad(idx.name, nameW), "w") +
-          seg(padL(fmtPrice(idx), 11), "c") +
-          seg(padL((Number.isFinite(idx.pct)?sgn(idx.pct)+"%":"—"), 9), idx.pct >= 0 ? "g" : "r") +
-          seg(hint, "dim"),
-          attrs, "tap"
-        ));
-      });
-    };
-    addGrp("DEUTSCHLAND", "DE");
-    addGrp("EUROPA", "EU");
-    addGrp("USA & TECH", "US");
-    addGrp("ASIEN", "AS");
-
-    let right, tabR;
-    if (state.selectedAssetId && ASSET_MAP.has(state.selectedAssetId)) {
-      right = renderAssetChartRight(state.selectedAssetId, w);
-      tabR = ASSET_MAP.get(state.selectedAssetId).name;
-    } else {
-      const fxNameW = w - 22;
-      const daxChart = {lines:[row(seg(" Börsenkurse im linken Bereich.","dim"))]};
-      right = [
-        barRow("EZB-Referenzkurse", w),
-        ...SAMPLE.markets.fx.map(f => row(
-          seg(" " + pad(f.name, fxNameW), "w") +
-          seg(padL(fmtPrice(f), 11), "c") +
-          seg(padL((Number.isFinite(f.pct)?sgn(f.pct)+"%":"—"), 9), f.pct >= 0 ? "g" : "r"),
-          `data-asset="${f.id}"`, "tap"
-        )),
-        sepRow(w),
-        ...SAMPLE.markets.rates.map(([nm, val, chg]) => row(
-          seg(" " + pad(nm, w - 19), "w") + seg(padL(val, 9), "y") + seg(padL(chg, 8), "dim")
-        )),
-        sepRow(w),
-        menuRow(711,"Deutsche Indizes & Charts",w),
-        menuRow(715,"Deutsche Aktien & Charts",w),
-        row(seg(" EZB / Börsentage · kein Live-FX", "y")),
-        ...daxChart.lines
-      ];
-      tabR = "Währungen & DAX";
-    }
-    return {
-      left, right, tabL: "Welt-Indizes", tabR,
-      footer: [
-        { label: "701 DAX", act: "go", val: 701 },
-        { label: "702 Europa", act: "go", val: 702 },
-        { label: "703 US-Tech", act: "go", val: 703 },
-        { label: "710 Krypto", act: "go", val: 710 }
-      ]
-    };
+    const left=[barRow("Börse & Finanzen",w),blankRow(),menuRow(711,"Deutsche Indizes",w),menuRow(715,"Deutsche Aktien",w),menuRow(716,"MDAX-Auswahl",w),menuRow(717,"TecDAX-Auswahl",w),menuRow(718,"SDAX-Auswahl",w),menuRow(702,"Europa",w),menuRow(703,"US-Tech",w),menuRow(710,"Krypto",w),menuRow(720,"Rohstoffe",w),blankRow(),row(seg(" DEUTSCHE INDIZES","y")), ...widgetGroups[711].map(([symbol,name])=>nativeMarketRow(symbol,name,w,'data-go="711"'))];
+    const right=state.selectedAssetId&&ASSET_MAP.has(state.selectedAssetId)?renderAssetChartRight(state.selectedAssetId,w):[barRow("EZB-Referenzkurse",w),row(seg(" Währung"+padL("Kurs",w-9),"y")),...SAMPLE.markets.fx.map(a=>row(seg(" "+pad(a.name,w-21),"w")+seg(padL(fmtPrice(a),11),"c")+seg(padL(Number.isFinite(a.pct)?sgn(a.pct)+"%":"—",9),a.pct==null?"dim":a.pct>=0?"g":"r"),'data-asset="'+a.id+'"',"tap")),blankRow(),row(seg(" EZB · tägliche Referenzkurse","dim")),row(seg(" Stand: "+(SAMPLE.markets.fx[0].asOf||"—"),"dim"))];
+    return {left,right,tabL:"Börse",tabR:"Devisen",footer:[{label:"711 Indizes",act:"go",val:711},{label:"715 Aktien",act:"go",val:715},{label:"703 US-Tech",act:"go",val:703},{label:"710 Krypto",act:"go",val:710}]};
   },
-
   701: w => marketPage("DAX-Aktien", w),
   702: w => marketPage("Europa", w),
   703: w => marketPage("US-Tech", w),
@@ -2022,7 +1964,7 @@ const PAGES = {
       row(seg(" roten Taste geht es zur Tabelle.", "w")),
       blankRow(),
       row(seg(" BÖRSE & CHARTS (700–720)", "y")),
-      row(seg(" Aktien: TradingView-Kurslisten.", "w")),
+      row(seg(" Kurse: native Videotext-Ansicht.", "w")),
       row(seg(" Krypto: Kraken, Währungen: EZB.", "w")),
       blankRow(),
       row(seg(" DATEN: OpenLigaDB / ODbL 1.0", "g")),
@@ -2115,7 +2057,7 @@ function render() {
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
   const demoPage = state.page === 240 || state.page === 250;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.4";
+  const sourceTag = demoPage ? " DEMO" : " v0.4.1";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -2181,7 +2123,6 @@ function render() {
   ptabL.classList.toggle("active", state.portraitSide === "left");
   ptabR.classList.toggle("active", state.portraitSide === "right");
 
-  mountMarketWidget();
   scheduleFit();
 }
 
@@ -2239,14 +2180,15 @@ function closeOverlay() {
 function go(p) {
   state.page = Number(p);
   state.typed = "";
-  state.portraitSide = [701,711,715,716,717,718].includes(state.page) ? "right" : "left";
-  state.marketSymbol=null; state.marketOffset=0;
+  state.portraitSide = "left";
+  state.marketSymbol=null; state.marketOffset=0; state.chartRange="1T";
   state.sportRight = "table";
   state.selectedMatchId = null;
   state.nextRound = false;
   if (state.page === 700) state.selectedAssetId = null;
   closeOverlay();
   render();
+  loadNativeHistory();
 }
 
 function step(dir) {
@@ -2273,14 +2215,14 @@ function reloadSim() {
     void el.offsetWidth;
     el.classList.add("spinning");
   });
-  refreshFootball(); refreshFinance();
+  refreshFootball(); refreshFinance();loadNativeHistory(true);
 }
 
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-market], [data-go], [data-match], [data-jump-match], [data-asset], [data-jump-asset], [data-range], [data-d], [data-step], [data-act]");
   if (!el) return;
 
-  if (el.dataset.market) {state.marketSymbol=el.dataset.market;if(state.mode==="portrait")state.portraitSide="right";render();} else if (el.dataset.go) {
+  if (el.dataset.market) {state.marketSymbol=el.dataset.market;state.chartRange="1T";if(state.mode==="portrait")state.portraitSide="right";render(); loadNativeHistory();} else if (el.dataset.go) {
     go(el.dataset.go);
   } else if (el.dataset.jumpMatch) {
     const m = MATCH_MAP.get(el.dataset.jumpMatch);
@@ -2298,6 +2240,7 @@ document.addEventListener("click", e => {
   } else if (el.dataset.jumpAsset) {
     go(Number(el.dataset.jumpPage) || 701);
     state.selectedAssetId = el.dataset.jumpAsset;
+    if(el.dataset.jumpAsset==="dax")state.marketSymbol="XETR:DAX";
     if (state.mode === "portrait") state.portraitSide = "right";
     render();
   } else if (el.dataset.asset) {
@@ -2307,7 +2250,7 @@ document.addEventListener("click", e => {
   } else if (el.dataset.range) {
     state.chartRange = el.dataset.range;
     if (state.mode === "portrait") state.portraitSide = "right";
-    render();
+    render();loadNativeHistory();
   } else if (el.dataset.d !== undefined) {
     digit(el.dataset.d);
   } else if (el.dataset.step !== undefined) {
@@ -2437,85 +2380,55 @@ widgetGroups[701]=widgetGroups[715];
 widgetGroups[716]=[["XETR:MDAX","MDAX"],["XETR:P911","Porsche AG Vz"],["XETR:TLX","Talanx"],["XETR:8TRA","Traton"],["XETR:KBX","Knorr-Bremse"],["XETR:DWS","DWS"],["XETR:SRT3","Sartorius Vz"],["XETR:DHER","Delivery Hero"],["XETR:HAG","Hensoldt"],["XETR:LHA","Lufthansa"],["XETR:NDX1","Nordex"]];
 widgetGroups[717]=[["XETR:TDXP","TecDAX"],["XETR:IFX","Infineon"],["XETR:SAP","SAP"],["XETR:DTE","Telekom"],["XETR:NEM","Nemetschek"],["XETR:SRT3","Sartorius Vz"],["XETR:NDX1","Nordex"]];
 widgetGroups[718]=[["XETR:SDXP","SDAX"],["XETR:KWS","KWS Saat"],["XETR:WAF","Siltronic"],["XETR:VBK","Verbio"],["XETR:SFQ","SAF-Holland"],["XETR:SZU","Südzucker"]];
+const nativeHistory=new Map();const nativePending=new Set();let nativeProviderDisabled=false;
+function nativeQuote(symbol){
+ if(symbol==="XETR:DAX"){const a=ASSET_MAP.get("dax");if(Number.isFinite(a?.price))return a;}
+ const d=nativeHistory.get(symbol+":1J");if(d?.points?.length>1){const last=d.points.at(-1),prev=d.points.at(-2);return {price:last.price,pct:(last.price/prev.price-1)*100,asOf:d.asOf,source:d.source,period:"Schlusskurs"};}
+ return null;
+}
+function nativeMarketRow(symbol,name,w,attrs){
+ const a=nativeQuote(symbol),sel=state.marketSymbol===symbol;
+ return row(seg(sel?"▸":" ",sel?"y":"w")+seg(pad(name,w-22),sel?"y":"w")+seg(padL(a?num(a.price,2):"—",12),"c")+seg(padL(a?sgn(a.pct)+"%":"—",9),!a?"dim":a.pct>=0?"g":"r"),attrs||'data-market="'+symbol+'"',"tap");
+}
+function nativeChartRows(symbol,name,w){
+ const range=state.chartRange||"1T",key=symbol+":"+range,a=nativeQuote(symbol),cached=nativeHistory.get(key);
+ let points=cached?.points||[],source=cached?.source||a?.source||"",kind=cached?.kind||"daily-close";
+ if(!points.length&&symbol==="XETR:DAX"&&range!=="1T"&&a?.historyPoints?.length){points=range==="1W"?a.historyPoints.slice(-5):a.historyPoints;source=a.source;kind="daily-close";}
+ const tabs=["1T","1W","1J"].map(r=>'<span class="tap '+(range===r?'bg-y':'c')+'" data-range="'+r+'">[ '+r+' ]</span>').join("  ");
+ const rows=[barRow(name,w),row(seg(" Kurs: "+(a?num(a.price,2):"—"),"c")+seg(a?" "+sgn(a.pct)+"%":"",!a?"dim":a.pct>=0?"g":"r")),row(seg(" Stand: "+(a?.asOf?.slice(0,10)||"—")+" "+(a?.period||""),"dim")),row(seg(" ")+tabs),sepRow(w)];
+ if(points.length<2){rows.push(blankRow(),row(seg(nativePending.has(key)?" Kursdaten werden geladen ...":range==="1T"?" Keine echten Intraday-Daten.":" Historie nicht verfügbar.","y")),row(seg(" Es werden keine Werte erfunden.","dim")));return rows;}
+ const values=points.map(p=>p.price);const lo=Math.min(...values),hi=Math.max(...values),height=10,width=Math.max(15,w-11);
+ // Each visible column represents a real observation, no random points.
+ const sampled=Array.from({length:Math.min(width,values.length)},(_,i)=>values[Math.round(i*(values.length-1)/Math.max(1,Math.min(width,values.length)-1))]);
+ const color=values.at(-1)>=values[0]?"g":"r";
+ const levels=sampled.map(v=>Math.round((v-lo)/Math.max(0.000001,hi-lo)*(height-1)));
+ for(let j=height-1;j>=0;j--){const label=j===height-1?num(hi,1):j===0?num(lo,1):"";rows.push(row(seg(padL(label,10),"dim")+seg("│","sep")+seg(levels.map(v=>v>=j?"█":" ").join(""),color)));}
+ rows.push(row(seg(" ".repeat(10)+"└"+"─".repeat(sampled.length),"sep")),row(seg(" "+points[0].time.slice(0,10)+" – "+points.at(-1).time.slice(0,10),"dim")),row(seg(" "+(kind==="daily-close"?"Schlusskurse":"Intraday")+" · "+cut(source,w-16),"y")),row(seg(" Zeitraum: "+sgn((values.at(-1)/values[0]-1)*100)+"%","c")));
+ if(symbol==="XETR:DAX"&&a?.sourceUrl)rows.push(row('<a href="https://dax.feargreedchart.com" target="_blank" rel="noopener noreferrer" class="c"> Quelle: FearGreedChart / Yahoo ↗</a>'));
+ return rows;
+}
 function marketPage(title,w){
- const german=[701,711,715,716,717,718].includes(state.page);
- const group=widgetGroups[state.page]||[];const offset=state.marketOffset||0;const items=group.slice(offset,offset+13);
- const left=[barRow(title,w),row(seg(german?" Xetra / TradingView · ggf. verzögert":" TradingView · ggf. verzögert","dim")),
- ...items.map(([symbol,name])=>row(seg(" "+pad(name,w-3),state.marketSymbol===symbol?"y":"w"),'data-market="'+symbol+'"',"tap")),
- ...(group.length>13?[row(seg(" Weitere Werte "+(offset+1)+"–"+(offset+items.length)+"/"+group.length,"c"),'data-act="market-next"',"tap")]:[]),
- row(seg(" [Kursliste anzeigen]","c"),'data-act="market-list"',"tap"),
- menuRow(711,"Indizes",w),menuRow(715,"DAX-Auswahl",w),menuRow(716,"MDAX",w),menuRow(717,"TecDAX",w),menuRow(718,"SDAX",w)];
- return {left,right:[barRow("Kursliste / Chart",w),row(seg(" Daten werden geladen ...","dim"))],tabL:german?"Werte & Charts":"Werte",tabR:state.marketSymbol?"Chart":"Kurse",footer:[{label:"711 Indizes",act:"go",val:711},{label:"715 DAX",act:"go",val:715},{label:"716 MDAX",act:"go",val:716},{label:"717 TecDAX",act:"go",val:717}]};
+ const group=widgetGroups[state.page]||[],offset=state.marketOffset||0,items=group.slice(offset,offset+13);
+ const symbol=state.marketSymbol||group[0]?.[0],name=group.find(v=>v[0]===symbol)?.[1]||"Kursdaten";
+ const left=[barRow(title,w),row(seg(" "+pad("Wert",w-22)+padL("Kurs",12)+padL("%",9),"y")),...items.map(([sym,n])=>nativeMarketRow(sym,n,w)),...(group.length>13?[row(seg(" Weitere "+(offset+1)+"–"+(offset+items.length)+"/"+group.length,"c"),'data-act="market-next"',"tap")]:[]),row(seg(" — = keine verifizierten Kurse","dim")),menuRow(711,"Indizes",w),menuRow(715,"Aktien",w),menuRow(716,"MDAX / 717 TecDAX / 718 SDAX",w)];
+ return {left,right:nativeChartRows(symbol,name,w),tabL:"Kurse",tabR:"Chart",footer:[{label:"1T Tag",act:"range",val:"1T"},{label:"1W Woche",act:"range",val:"1W"},{label:"1J Jahr",act:"range",val:"1J"},{label:"700 Börse",act:"go",val:700}]};
 }
-function mountMarketWidget(){
- const group=widgetGroups[state.page];if(!group)return;
- const left=state.page===700;
- if(state.mode==="portrait"&&state.portraitSide!==(left?"left":"right"))return;
- const panes=bodyEl.querySelectorAll(".pane"),pane=panes[state.mode==="portrait"||left?0:1];if(!pane)return;
- const selected=group.find(v=>v[0]===state.marketSymbol);
- const host=document.createElement("div");host.className="tradingview-widget-container market-widget";
- const german=[701,711,715,716,717,718].includes(state.page);
- if(german){
-  const toolbar=document.createElement("div");toolbar.className="german-market-toolbar";
-  const label=document.createElement("label");label.textContent="Xetra";
-  const select=document.createElement("select");select.setAttribute("aria-label","Wertpapier und Kursdiagramm wählen");
-  const listOption=new Option("Kursübersicht","");select.add(listOption);
-  for(const [symbol,name] of group)select.add(new Option(name,symbol));
-  select.value=state.marketSymbol||"";
-  select.onchange=()=>{state.marketSymbol=select.value||null;render();};
-  toolbar.append(label,select);
-  if(!selected&&group.length>13){const next=document.createElement("button");next.className="btn";next.textContent="Weitere";next.title="Weitere Aktien";next.onclick=()=>{state.marketOffset=((state.marketOffset||0)+13)%group.length; if(state.marketOffset%13)state.marketOffset=0;render();};toolbar.append(next);}
-  host.append(toolbar);
- }
- const inner=document.createElement("div");inner.className="tradingview-widget-container__widget";host.append(inner);
- const credit=document.createElement("div");credit.className="tradingview-widget-copyright";credit.innerHTML='<a href="https://de.tradingview.com/markets/" target="_blank" rel="noopener noreferrer">Kurse von TradingView</a> · ggf. verzögert';host.append(credit);
- pane.replaceChildren(host);
- if(german){credit.innerHTML='<a href="https://de.tradingview.com/widget-docs/markets/europe/" target="_blank" rel="noopener noreferrer">TradingView / Xetra</a> · Tagesendkurse möglich';}
- const script=document.createElement("script");script.async=true;
- if(selected&&!left){
- script.src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js";
- script.textContent=JSON.stringify({symbols:[[selected[1],selected[0]+"|1D"]],dateRanges:["1d|1","5d|5","12m|1D"],chartType:"area",colorTheme:"dark",locale:"de",autosize:true,width:"100%",height:"100%",hideDateRanges:false,hideMarketStatus:false,chartOnly:false,lineWidth:2});
- }else{
- script.src="https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js";
- script.textContent=JSON.stringify({width:"100%",height:"100%",symbolsGroups:[{name:"Kurse",symbols:group.slice(state.marketOffset||0,(state.marketOffset||0)+13).map(([name,displayName])=>({name,displayName}))}],showSymbolLogo:false,isTransparent:false,colorTheme:"dark",locale:"de"});
- }host.append(script);
- script.onerror=()=>{inner.textContent="Kursdaten derzeit nicht verfügbar. Bitte erneut laden.";inner.style.padding="12px";inner.style.color="#ffee32";};
- if(german&&selected)tryNativeGerman(host,inner,credit,script,selected);
-}
-const germanHistoryCache=new Map();let germanProviderDisabled=false;
-async function tryNativeGerman(host,inner,credit,script,selected,range="1J"){
- if(germanProviderDisabled||location.protocol==="file:")return;
- const symbol=selected[0].split(":")[1],key=symbol+":"+range;
- try{
-  let d=germanHistoryCache.get(key);
-  if(!d||Date.now()-d.loaded>900000){
-   const response=await fetch("/api/german?symbol="+encodeURIComponent(symbol)+"&range="+range,{signal:AbortSignal.timeout(12000)});
-   if(!response.ok){const e=await response.json().catch(()=>({}));if(e.error==="provider_not_configured")germanProviderDisabled=true;return;}
-   d=await response.json();d.loaded=Date.now();germanHistoryCache.set(key,d);
-  }
-  if(!host.isConnected||d.symbol!==symbol||d.range!==range||!Array.isArray(d.points)||d.points.length<2||d.points.some(p=>!Number.isFinite(p.price)||!Number.isFinite(Date.parse(p.time))))return;
-  const prices=d.points.map(p=>p.price),first=prices[0],last=prices.at(-1),lo=Math.min(...prices),hi=Math.max(...prices),span=Math.max(hi-lo,0.00001);
-  const a=Date.parse(d.points[0].time),b=Date.parse(d.points.at(-1).time);if(b<=a)return;
-  const coords=d.points.map(p=>(12+336*(Date.parse(p.time)-a)/(b-a)).toFixed(2)+","+(138-120*(p.price-lo)/span).toFixed(2)).join(" ");
-  const color=last>=first?"#32ff5a":"#ff3b3b";
-  script.remove();inner.replaceChildren();
-  const bar=document.createElement("div");bar.className="native-chart-tabs";
-  for(const period of ["1T","1W","1J"]){const btn=document.createElement("button");btn.className="btn";btn.textContent=period;btn.setAttribute("aria-pressed",String(period===range));btn.onclick=()=>tryNativeGerman(host,inner,credit,script,selected,period);bar.append(btn);}
-  const panel=document.createElement("div");panel.className="native-chart";
-  const fmt=n=>n.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2});
-  const dateLabel=t=>new Date(t).toLocaleDateString("de-DE",{timeZone:"Europe/Berlin"});
-  panel.innerHTML='<div style="color:#30f0ff">'+esc(selected[1])+' · '+fmt(last)+' '+(["DAX","MDAX","TDXP","SDXP"].includes(symbol)?"Pkt":"EUR")+'</div><div style="color:'+color+'">'+fmt((last/first-1)*100)+' % im Zeitraum</div><svg viewBox="0 0 360 150" style="width:100%;flex:1;min-height:0" role="img" aria-label="Historischer Kursverlauf"><path d="M12 18H348M12 78H348M12 138H348" stroke="#424650" stroke-dasharray="3 4" fill="none"/><polyline points="'+coords+'" stroke="'+color+'" stroke-width="2" fill="none"/></svg><div>'+fmt(lo)+' – '+fmt(hi)+'</div><div>'+dateLabel(d.points[0].time)+' – '+dateLabel(d.asOf)+'</div>';
-  inner.append(bar,panel);
-  credit.textContent="Leeway · "+(d.kind==="daily-close"?"Schlusskurse, Handelstag ":"Intraday, Stand ")+(d.kind==="daily-close"?dateLabel(d.asOf):new Date(d.asOf).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}));
- }catch(e){/* retain the officially embedded widget or last displayed period */}
+async function loadNativeHistory(force=false){
+ const group=widgetGroups[state.page];if(!group||state.page===700||nativeProviderDisabled||location.protocol==="file:")return;
+ const symbol=state.marketSymbol||group[0]?.[0];if(!symbol?.startsWith("XETR:"))return;
+ const range=state.chartRange||"1T",key=symbol+":"+range;
+ if(symbol==="XETR:DAX"&&range!=="1T"&&nativeQuote(symbol)?.historyPoints?.length)return;
+ if(nativePending.has(key)||(!force&&nativeHistory.has(key)))return;
+ nativePending.add(key);render();
+ try{const response=await fetch("/api/german?symbol="+encodeURIComponent(symbol.split(":")[1])+"&range="+range,{signal:AbortSignal.timeout(12000)});if(!response.ok){const e=await response.json().catch(()=>({}));if(e.error==="provider_not_configured")nativeProviderDisabled=true;return;}const d=await response.json();if(d.symbol===symbol.split(":")[1]&&d.range===range&&Array.isArray(d.points)&&d.points.length>1&&d.points.every(p=>Number.isFinite(p.price)&&p.price>0&&Number.isFinite(Date.parse(p.time))))nativeHistory.set(key,d);}catch(e){}finally{nativePending.delete(key);if(widgetGroups[state.page])render();}
 }
 async function refreshFinance(){
  if(financeStatus.fetching||location.protocol==="file:")return;financeStatus.fetching=true;
  try{const r=await fetch("/api/finance",{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error("Abruf");const d=await r.json();financeStatus.errors=d.errors||[];financeStatus.loaded=true;
- for(const k of ["fx","crypto"])for(const a of SAMPLE.markets[k]){const q=d.quotes?.[a.id];Object.assign(a,{price:null,pct:null,source:null,asOf:null,period:null,history:null});if(q&&Number.isFinite(q.price))Object.assign(a,q);}
+ for(const k of ["fx","crypto","indices","daxStocks"])for(const a of SAMPLE.markets[k]){const q=d.quotes?.[a.id];Object.assign(a,{price:null,pct:null,source:null,asOf:null,period:null,history:null,historyPoints:null});if(q&&Number.isFinite(q.price))Object.assign(a,q);}
  buildLookups();
- }catch(e){financeStatus.errors=["Abruf"];for(const k of ["fx","crypto"])for(const a of SAMPLE.markets[k])Object.assign(a,{price:null,pct:null,source:null,asOf:null,history:null});}
- finally{financeStatus.fetching=false;if(state.page===100||state.page===700||state.page===710)render();}
+ }catch(e){financeStatus.errors=["Abruf"];for(const k of ["fx","crypto","indices","daxStocks"])for(const a of SAMPLE.markets[k])Object.assign(a,{price:null,pct:null,source:null,asOf:null,history:null,historyPoints:null});}
+ finally{financeStatus.fetching=false;if(state.page===100||state.page>=700)render();}
 }
 const launch=document.getElementById("launch-screen");
 function inFullscreen(){return Boolean(document.fullscreenElement||document.webkitFullscreenElement||matchMedia("(display-mode: fullscreen)").matches);}
