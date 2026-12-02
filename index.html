@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Michatext Videotext v0.5.3</title>
+<title>Michatext Videotext v0.5.4</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -394,11 +394,12 @@
 
   .nav-row {
     display: grid;
-    grid-template-columns: 1fr 1fr 0.85fr;
+    grid-template-columns: repeat(4,minmax(0,1fr));
     gap: 6px;
     flex-shrink: 0;
   }
   .nav-btn {
+    min-width:0;
     height: 44px;
     font-size: 0.86rem;
   }
@@ -449,6 +450,12 @@
     font-size: 0.9rem;
     flex: 1;
   }
+  #portrait-bar {gap:4px;padding-inline:4px;}
+  #portrait-bar .pbar-btn {min-width:0;padding:0;}
+  .remote-ok {border-color:var(--y);color:var(--y);font-weight:700;}
+  #tv-body .remote-focus {background:#17365a !important;box-shadow:inset 0 0 0 1px var(--y);}
+  body.mode-portrait #tv-foot .fx {font-size:.84em;}
+  #compact-rail .rail-btn,#dock-slim .rail-btn {min-height:0;}
   .pbar-btn.pbar-pad {
     flex: 1.4;
     border-color: var(--y);
@@ -538,7 +545,7 @@
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.5.3</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.5.4</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -584,8 +591,7 @@
       </div>
 
       <div class="nav-row">
-        <button class="btn nav-btn muted" data-step="-1" aria-label="Vorherige Seite">‹ Zurück</button>
-        <button class="btn nav-btn muted" data-step="1" aria-label="Nächste Seite">Vor ›</button>
+        <button class="btn nav-btn muted" data-act="cursor-up" aria-label="Auswahl nach oben" title="Auswahl nach oben">▲</button><button class="btn nav-btn muted remote-ok" data-act="cursor-ok" aria-label="Auswahl öffnen" title="Auswahl öffnen">OK</button><button class="btn nav-btn muted" data-act="cursor-down" aria-label="Auswahl nach unten" title="Auswahl nach unten">▼</button>
         <button class="btn nav-btn muted" data-act="reload" aria-label="Aktualisieren"><span class="reload-ico">↻</span></button>
       </div>
     </div>
@@ -594,8 +600,7 @@
       <button class="btn rail-btn accent" data-act="collapse-dock" title="Ausklappen">«</button>
       <button class="btn rail-btn" data-go="100" title="Startseite 100">100</button>
       <button class="btn rail-btn" data-act="reload" title="Aktualisieren"><span class="reload-ico">↻</span></button>
-      <button class="btn rail-btn" data-step="-1" title="Vorherige Seite">‹</button>
-      <button class="btn rail-btn" data-step="1" title="Nächste Seite">›</button>
+      <button class="btn rail-btn" data-act="cursor-up" aria-label="Auswahl nach oben" title="Auswahl nach oben">▲</button><button class="btn rail-btn remote-ok" data-act="cursor-ok" aria-label="Auswahl öffnen" title="Auswahl öffnen">OK</button><button class="btn rail-btn" data-act="cursor-down" aria-label="Auswahl nach unten" title="Auswahl nach unten">▼</button>
     </div>
   </aside>
 
@@ -604,15 +609,13 @@
     <button class="btn rail-btn accent" data-act="open-overlay" title="Ziffernblock" aria-label="Zifferntastatur öffnen"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12.5h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M7 16h10"/></svg></button>
     <button class="btn rail-btn" data-go="100" title="Startseite 100">100</button>
     <button class="btn rail-btn" data-act="reload" title="Aktualisieren"><span class="reload-ico">↻</span></button>
-    <button class="btn rail-btn" data-step="-1" aria-label="Vorherige Seite">‹</button>
-    <button class="btn rail-btn" data-step="1" aria-label="Nächste Seite">›</button>
+    <button class="btn rail-btn" data-act="cursor-up" aria-label="Auswahl nach oben" title="Auswahl nach oben">▲</button><button class="btn rail-btn remote-ok" data-act="cursor-ok" aria-label="Auswahl öffnen" title="Auswahl öffnen">OK</button><button class="btn rail-btn" data-act="cursor-down" aria-label="Auswahl nach unten" title="Auswahl nach unten">▼</button>
   </aside>
 
   <!-- MODUS C: HOCHFORMAT UNTERE BEDIENLEISTE -->
   <nav id="portrait-bar" aria-label="Steuerung"><button class="btn pbar-btn" data-act="fullscreen" title="Vollbild umschalten" aria-label="Vollbild umschalten"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
     <button class="btn pbar-btn" data-go="100">100</button>
-    <button class="btn pbar-btn" data-step="-1" aria-label="Vorherige Seite">‹</button>
-    <button class="btn pbar-btn" data-step="1" aria-label="Nächste Seite">›</button>
+    <button class="btn pbar-btn" data-act="cursor-up" aria-label="Auswahl nach oben" title="Auswahl nach oben">▲</button><button class="btn pbar-btn remote-ok" data-act="cursor-ok" aria-label="Auswahl öffnen" title="Auswahl öffnen">OK</button><button class="btn pbar-btn" data-act="cursor-down" aria-label="Auswahl nach unten" title="Auswahl nach unten">▼</button>
     <button class="btn pbar-btn" data-act="reload" aria-label="Aktualisieren"><span class="reload-ico">↻</span></button>
     <button class="btn pbar-btn pbar-pad" data-act="open-overlay" aria-label="Zifferntastatur öffnen"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12.5h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M7 16h10"/></svg></button>
   </nav>
@@ -1225,6 +1228,7 @@ const state = {
   paneW: 41,             // 40 (Hochformat) | 41 (Standard Quer) | 47 (Ultrawide Quer)
   totalCols: 84,         // 40 | 84 | 96
   portraitSide: "left",
+  cursorKey: null,
 
   sportRight: "table",   // "table" | "match" | "scorers"
   selectedMatchId: null,
@@ -1854,8 +1858,8 @@ const PAGES = {
       row(seg(" DATEN: OpenLigaDB / ODbL 1.0", "g")),
       row(seg(" www.openligadb.de/lizenz", "dim")),
       row(seg(" NAVIGATION", "g")),
-      row(seg(" Ziffern eintippen, Farbtasten", "w")),
-      row(seg(" unten nutzen oder wischen.", "w"))
+      row(seg(" ▲ / ▼: Zeile markieren, OK: öffnen.", "w")),
+      row(seg(" Seiten wechseln: links/rechts wischen.", "w"))
     ],
     tabL: "Verzeichnis",
     tabR: "Bedienhilfe",
@@ -1933,7 +1937,7 @@ function michatextLogo(compact=false){
  const glyphs={M:["10001","11011","10101","10101","10001","10001","10001"],I:["11111","00100","00100","00100","00100","00100","11111"],C:["01111","10000","10000","10000","10000","10000","01111"],H:["10001","10001","10001","11111","10001","10001","10001"],A:["01110","10001","10001","11111","10001","10001","10001"],T:["11111","00100","00100","00100","00100","00100","00100"],E:["11111","10000","10000","11110","10000","10000","11111"],X:["10001","10001","01010","00100","01010","10001","10001"]};
  const word=(str,x,y,color)=>{let p="";[...str].forEach((ch,i)=>glyphs[ch].forEach((line,j)=>[...line].forEach((bit,k)=>{if(bit==="1")p+="M"+(x+i*6+k)+" "+(y+j)+"h1v1h-1z";})));return '<path d="'+p+'" fill="'+color+'"/>';};
  const art=compact?'<svg viewBox="0 0 58 11" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",1,1,"#30f0ff")+word("TEXT",32,1,"#ffee32")+'<path d="M1 10h14" stroke="#ff3333"/><path d="M15 10h14" stroke="#32ff5a"/><path d="M29 10h14" stroke="#ffee32"/><path d="M43 10h14" stroke="#2244ff"/></svg>':'<svg viewBox="0 0 33 23" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",2,1,"#30f0ff")+word("TEXT",5,11,"#ffee32")+'<path d="M2 21h7" stroke="#ff3333" stroke-width="2"/><path d="M9 21h7" stroke="#32ff5a" stroke-width="2"/><path d="M16 21h7" stroke="#ffee32" stroke-width="2"/><path d="M23 21h8" stroke="#2244ff" stroke-width="2"/></svg>';
- return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.5.3 · Testversion</div></div>';
+ return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.5.4 · Testversion</div></div>';
 }
 function render() {
   const cfg = detectModeAndGrid();
@@ -1948,7 +1952,7 @@ function render() {
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
   const demoPage = false;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.5.3";
+  const sourceTag = demoPage ? " DEMO" : " v0.5.4";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -1990,7 +1994,7 @@ function render() {
     bodyEl.classList.toggle("single",mobile);
     if(mobile){
       const categories=[[200,"Sport & Fußball"],[700,"Börse & Finanzen"],[710,"Kryptowährungen"],[720,"Rohstoffe"],[101,"Aktuelles im Überblick"],[800,"Info & Seitenverzeichnis"]];
-      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.5.3 · Testversion","dim"))+'</div>';
+      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.5.4 · Testversion","dim"))+'</div>';
     }else{
       bodyEl.innerHTML='<div class="pane">'+padLines(spec.left)+'</div><div class="pane-sep"></div><div class="pane">'+michatextLogo(false)+'</div>';
     }
@@ -2005,6 +2009,8 @@ function render() {
       `<div class="pane-sep"></div>` +
       `<div class="pane">${padLines(spec.right)}</div>`;
   }
+
+  restoreRemoteCursor();
 
   // Zeile 24: EINZIGE Fastext-Farbleiste
   const fCls = ["fr", "fg", "fy", "fb"];
@@ -2080,6 +2086,7 @@ function closeOverlay() {
 }
 
 function go(p) {
+  state.cursorKey=null;
   const oldPage=state.page;
   state.page = Number(p);
   if(oldPage===710&&state.page===712&&state.selectedAssetId)state.selectedAssetId=state.selectedAssetId.replace(/_usd$/,"")+"_usd";
@@ -2097,7 +2104,7 @@ function go(p) {
 }
 
 function step(dir) {
-  let idx = MAIN_SEQ.indexOf(state.page);
+  let idx = MAIN_SEQ.indexOf(state.page===201?210:state.page);
   if (idx === -1) idx = dir > 0 ? -1 : 0;
   go(MAIN_SEQ[(idx + dir + MAIN_SEQ.length) % MAIN_SEQ.length]);
 }
@@ -2123,9 +2130,53 @@ function reloadSim() {
   refreshFootball(); refreshFinance();loadMarketQuotes(true);loadNativeHistory(true);const k=leagueForPage();if(k)loadSportRound(k,activeRound(k),true);
 }
 
+const REMOTE_ITEMS="[data-go],[data-match],[data-jump-match],[data-market],[data-asset],[data-jump-asset],[data-range],[data-act]";
+const REMOTE_ACTIONS=new Set(["round-prev","round-next","sport-table","sport-scorers","market-next","market-list"]);
+function remoteItems(){
+ const result=[];
+ bodyEl.querySelectorAll(".pane").forEach((pane,paneIndex)=>{
+  const seen=new Set();
+  for(const el of pane.querySelectorAll(REMOTE_ITEMS)){
+   if(el.dataset.act&&!REMOTE_ACTIONS.has(el.dataset.act))continue;
+   if(el.getClientRects().length===0)continue;
+   if(el.parentElement?.closest(REMOTE_ITEMS))continue;
+   const signature=["go","match","jumpMatch","market","asset","jumpAsset","range","act"].map(k=>el.dataset[k]||"").join("|");
+   if(seen.has(signature))continue;seen.add(signature);
+   result.push({el,key:state.page+":"+(state.mode==="portrait"?state.portraitSide:paneIndex)+":"+signature});
+  }
+ });
+ return result;
+}
+function restoreRemoteCursor(){
+ const items=remoteItems();
+ for(const item of items)item.el.classList.toggle("remote-focus",item.key===state.cursorKey);
+ if(state.cursorKey&&!items.some(item=>item.key===state.cursorKey))state.cursorKey=null;
+}
+function moveRemoteCursor(dir){
+ if(ovPad.classList.contains("open")||!launch.hidden)return;
+ // On a detail view in portrait, return to its list before selecting the next item.
+ if(state.mode==="portrait"&&state.page!==100&&state.portraitSide==="right"){
+  state.portraitSide="left";state.cursorKey=null;render();
+ }
+ const items=remoteItems();if(!items.length)return;
+ let index=items.findIndex(i=>i.key===state.cursorKey);
+ if(index<0){
+  // On sports/market pages start with the actual match or asset, not a header control.
+  const primary=items.findIndex(i=>i.el.dataset.match||i.el.dataset.market||i.el.dataset.asset);
+  index=dir>0?(primary>=0?primary:0):items.length-1;
+ }else index=(index+dir+items.length)%items.length;
+ state.cursorKey=items[index].key;restoreRemoteCursor();
+}
+function activateRemoteCursor(){
+ if(ovPad.classList.contains("open")||!launch.hidden)return;
+ let item=remoteItems().find(i=>i.key===state.cursorKey);
+ if(!item){moveRemoteCursor(1);return;}
+ item.el.click();
+}
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-market], [data-go], [data-match], [data-jump-match], [data-asset], [data-jump-asset], [data-range], [data-d], [data-step], [data-act]");
   if (!el) return;
+  if(bodyEl.contains(el)){const item=remoteItems().find(i=>i.el===el);if(item){state.cursorKey=item.key;restoreRemoteCursor();}}
 
   if (el.dataset.market) {state.marketSymbol=el.dataset.market;state.chartRange="1T";if(state.mode==="portrait")state.portraitSide="right";render(); loadNativeHistory();} else if (el.dataset.go) {
     go(el.dataset.go);
@@ -2163,6 +2214,9 @@ document.addEventListener("click", e => {
     step(Number(el.dataset.step));
   } else if (el.dataset.act) {
     switch (el.dataset.act) {
+      case "cursor-up":moveRemoteCursor(-1);break;
+      case "cursor-down":moveRemoteCursor(1);break;
+      case "cursor-ok":activateRemoteCursor();break;
       case "clear": clearDigit(); break;
       case "reload": reloadSim(); break;
       case "market-next": state.marketOffset=(state.marketOffset||0)+13; if(state.marketOffset>=(widgetGroups[state.page]||[]).length)state.marketOffset=0;render();loadMarketQuotes();break;
@@ -2196,14 +2250,17 @@ document.addEventListener("click", e => {
   }
 });
 
-ptabL.onclick = () => { state.portraitSide = "left"; render(); };
-ptabR.onclick = () => { state.portraitSide = "right"; render(); };
+ptabL.onclick = () => { state.cursorKey=null;state.portraitSide = "left"; render(); };
+ptabR.onclick = () => { state.cursorKey=null;state.portraitSide = "right"; render(); };
 
 // Tastatursteuerung
 document.addEventListener("keydown", e => {
   if (/^\d$/.test(e.key)) digit(e.key);
   else if (e.key === "Backspace") clearDigit();
   else if (e.key === "Escape") closeOverlay();
+  else if (e.key === "ArrowUp") {e.preventDefault();moveRemoteCursor(-1);}
+  else if (e.key === "ArrowDown") {e.preventDefault();moveRemoteCursor(1);}
+  else if (e.key === "Enter" && !ovPad.classList.contains("open") && launch.hidden) {e.preventDefault();activateRemoteCursor();}
   else if (e.key === "ArrowRight") step(1);
   else if (e.key === "ArrowLeft") step(-1);
 });
