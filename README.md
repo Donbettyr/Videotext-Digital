@@ -22,3 +22,8 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 - Pages 711 and 715–718: German indices and ARD-inspired watchlists (not a guaranteed current index constituent list); Xetra DAX, MDAX, TecDAX and SDAX.
 - TradingView historical charts: 1 trading day, five trading days, 12 months. Provider data only, no synthetic series displayed. Exchange feed and quote type differ from ARD's Stuttgart bid/ask feed; embedded availability and delay depend on provider rights.
 - ARD reference: https://www.ard-text.de/mobil/710 ; DFB cross-check: https://datencenter.dfb.de/competitions/33/seasons/current
+
+## v0.4.0 — German markets
+- Pages 701, 711, 715–718 open the actual TradingView/Xetra quote list directly on mobile, with an in-page symbol selector and pagination; historical provider chart available by selecting a symbol. TradingView's free embedded Xetra feed is documented as end-of-day, not guaranteed delayed intraday: https://www.tradingview.com/widget-docs/markets/europe/.
+- Optional `/api/german?symbol=DAX&range=1J` adapter for Leeway. Native history chart is displayed only when valid points are received. Requires `LEEWAY_API_TOKEN` (server-side secret) and `LEEWAY_DISPLAY_ALLOWED=1` after confirming the provider's plan and redistribution/display permission for the intended audience. Do not enable on the public preview with an account that permits personal-only display. No provider credentials are included. Live schema and coverage require validation after authorization; no synthetic fallback. 
+- Docs: https://leeway.tech/data-api ; https://leeway.tech/data-api/indizes .
