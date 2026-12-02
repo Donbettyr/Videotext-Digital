@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Michatext Videotext v0.6.2</title>
+<title>Michatext Videotext v0.6.3</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -481,6 +481,8 @@
   .generic-picker-pane > .l,.generic-picker-pane > .home-category {width:calc(100% - max(36px,4ch));box-sizing:border-box;flex-shrink:0;}
   .generic-picker-pane > .l:not(.tap):has(> .bb) {width:100%;}
   .generic-picker-pane .drag-highlight {background:#17365a!important;box-shadow:inset 0 0 0 1px var(--y);}
+  .drag-highlight {color:var(--y);}
+  #tv-foot .fx {touch-action:manipulation;}
   .generic-picker-pane .generic-slider {position:absolute;right:0;width:max(36px,4ch);z-index:2;}
   .generic-slider::after {display:none;}
   .generic-slider .picker-tick {position:absolute;left:calc(50% - 5px);width:10px;height:1px;background:#454650;pointer-events:none;}
@@ -582,7 +584,7 @@
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.6.2</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.6.3</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -1268,6 +1270,7 @@ const state = {
   portraitSide: "left",
   cursorKey: null,
   cursorListKey: null,
+  pendingPick: null,
   matchCursorId: null,
   goalPage: 0,
   overviewRoundKey: null,
@@ -1693,7 +1696,7 @@ async function loadSportRound(k,n,force=false){
 function changeSportRound(dir){
  const k=leagueForPage();if(!k)return;
  const n=activeRound(k),max=k==="bl3"?38:34;if(!Number.isInteger(n)||n+dir<1||n+dir>max)return;
- state.roundSelected=n+dir;state.selectedMatchId=null;state.matchCursorId=null;state.goalPage=0;state.sportRight="table";state.portraitSide="left";render();loadSportRound(k,n+dir);
+ state.pendingPick=null;state.roundSelected=n+dir;state.selectedMatchId=null;state.matchCursorId=null;state.goalPage=0;state.sportRight="table";state.portraitSide="left";render();loadSportRound(k,n+dir);
 }
 function flexibleMatchRow(m){
  const active=state.sportRight==="match"&&state.selectedMatchId===m.id;
@@ -2015,12 +2018,12 @@ function michatextLogo(compact=false){
  const glyphs={M:["10001","11011","10101","10101","10001","10001","10001"],I:["11111","00100","00100","00100","00100","00100","11111"],C:["01111","10000","10000","10000","10000","10000","01111"],H:["10001","10001","10001","11111","10001","10001","10001"],A:["01110","10001","10001","11111","10001","10001","10001"],T:["11111","00100","00100","00100","00100","00100","00100"],E:["11111","10000","10000","11110","10000","10000","11111"],X:["10001","10001","01010","00100","01010","10001","10001"]};
  const word=(str,x,y,color)=>{let p="";[...str].forEach((ch,i)=>glyphs[ch].forEach((line,j)=>[...line].forEach((bit,k)=>{if(bit==="1")p+="M"+(x+i*6+k)+" "+(y+j)+"h1v1h-1z";})));return '<path d="'+p+'" fill="'+color+'"/>';};
  const art=compact?'<svg viewBox="0 0 58 11" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",1,1,"#30f0ff")+word("TEXT",32,1,"#ffee32")+'<path d="M1 10h14" stroke="#ff3333"/><path d="M15 10h14" stroke="#32ff5a"/><path d="M29 10h14" stroke="#ffee32"/><path d="M43 10h14" stroke="#2244ff"/></svg>':'<svg viewBox="0 0 33 23" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",2,1,"#30f0ff")+word("TEXT",5,11,"#ffee32")+'<path d="M2 21h7" stroke="#ff3333" stroke-width="2"/><path d="M9 21h7" stroke="#32ff5a" stroke-width="2"/><path d="M16 21h7" stroke="#ffee32" stroke-width="2"/><path d="M23 21h8" stroke="#2244ff" stroke-width="2"/></svg>';
- return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.6.2 · Testversion</div></div>';
+ return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.6.3 · Testversion</div></div>';
 }
 const GENERIC_PICKER_ITEMS=".l[data-go],.l[data-market],.l[data-asset],.l[data-jump-match],.l[data-jump-asset],.l[data-act='market-next']";
 function genericPickerRows(pane){return [...pane.querySelectorAll(GENERIC_PICKER_ITEMS)].filter(el=>el.offsetHeight>0);}
 function positionGenericPicker(slider){
- const pane=slider.parentElement,items=genericPickerRows(pane);if(items.length<2)return;
+ const pane=slider.parentElement,items=genericPickerRows(pane);if(!items.length)return;
  const first=items[0],last=items.at(-1),pr=pane.getBoundingClientRect(),fr=first.getBoundingClientRect(),lr=last.getBoundingClientRect();
  const top=fr.top-pr.top,height=lr.bottom-fr.top;if(height<=0)return;
  slider.style.top=top+"px";slider.style.height=height+"px";
@@ -2033,9 +2036,9 @@ function positionGenericPicker(slider){
 function mountGenericPicker(){
  if(state.mode==="portrait"&&state.page!==100&&state.portraitSide==="right")return;
  const pane=bodyEl.querySelector(".pane");if(!pane||pane.querySelector(".match-picker"))return;
- const items=genericPickerRows(pane);if(items.length<2)return;
+ const items=genericPickerRows(pane);if(!items.length)return;
  pane.classList.add("generic-picker-pane");
- const selected=items.findIndex(el=>el.classList.contains("sel")||(el.dataset.market&&el.dataset.market===state.marketSymbol)||(el.dataset.asset&&el.dataset.asset===state.selectedAssetId));
+ const selected=items.findIndex(el=>pickKey(el)===state.pendingPick||el.classList.contains("sel")||(el.dataset.market&&el.dataset.market===state.marketSymbol)||(el.dataset.asset&&el.dataset.asset===state.selectedAssetId));
  const index=Math.max(0,selected),slider=document.createElement("div");
  slider.className="match-slider generic-slider"+(selected<0?" idle":"");
  slider.tabIndex=0;slider.setAttribute("role","slider");slider.setAttribute("aria-label","Eintrag auswählen");slider.setAttribute("aria-orientation","vertical");slider.setAttribute("aria-valuemin","1");slider.setAttribute("aria-valuemax",String(items.length));slider.setAttribute("aria-valuenow",String(index+1));slider.setAttribute("aria-valuetext",items[index].textContent.trim());
@@ -2055,7 +2058,7 @@ function render() {
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
   const demoPage = false;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.6.2";
+  const sourceTag = demoPage ? " DEMO" : " v0.6.3";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -2101,7 +2104,7 @@ function render() {
     bodyEl.classList.toggle("single",mobile);
     if(mobile){
       const categories=[[200,"Sport & Fußball"],[700,"Börse & Finanzen"],[710,"Kryptowährungen"],[720,"Rohstoffe"],[101,"Aktuelles im Überblick"],[800,"Info & Seitenverzeichnis"]];
-      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w-6)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.6.2 · Testversion","dim"))+'</div>';
+      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w-6)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.6.3 · Testversion","dim"))+'</div>';
     }else{
       bodyEl.innerHTML='<div class="pane">'+padLines(spec.left)+'</div><div class="pane-sep"></div><div class="pane">'+michatextLogo(false)+'</div>';
     }
@@ -2117,13 +2120,10 @@ function render() {
       `<div class="pane">${padLines(spec.right)}</div>`;
   }
 
-  mountGenericPicker();restoreRemoteCursor();syncHistoryButtons();
+  mountGenericPicker();restoreRemoteCursor();restoreListSelection();
 
-  // Context-specific middle shortcuts, history at the two outer ends.
-  const ranges=[{label:"1T Tag",act:"range",val:"1T"},{label:"1W Woche",act:"range",val:"1W"},{label:"1J Jahr",act:"range",val:"1J"}];
-  const chartPage=spec.footer.some(i=>i.act==="range");
-  const middle=chartPage?ranges.filter(i=>i.val!==state.chartRange):spec.footer.slice(0,2);
-  const items=[{label:"",act:"empty"},...middle.slice(0,2),{label:"100 Start",act:"go",val:100}];
+  const middle=contextMiddle(spec);
+  const items=[{label:"",act:"empty"},...middle,{label:"100 Start",act:"go",val:100}];
   const fCls=["fr","fg","fy","fb"];
   footEl.innerHTML=items.map((item,i)=>footerItem(item,fCls[i])).join("");
   syncHistoryButtons();
@@ -2198,6 +2198,7 @@ function goInternal(p) {
   const oldPage=state.page;
   state.page = Number(p);
   if(oldPage===state.page){state.typed="";closeOverlay();returnToList();return;}
+  state.pendingPick=null;
   if(oldPage===710&&state.page===712&&state.selectedAssetId)state.selectedAssetId=state.selectedAssetId.replace(/_usd$/,"")+"_usd";
   if(oldPage===712&&state.page===710&&state.selectedAssetId)state.selectedAssetId=state.selectedAssetId.replace(/_usd$/,"");
   state.typed = "";
@@ -2242,7 +2243,7 @@ function reloadSim() {
 }
 
 // Page history: changes of chart range, asset, match or tab never create entries.
-const viewKeys=["page","portraitSide","sportRight","selectedMatchId","matchCursorId","roundSelected","goalPage","selectedAssetId","chartRange","marketSymbol","marketOffset"];
+const viewKeys=["page","portraitSide","sportRight","selectedMatchId","matchCursorId","roundSelected","goalPage","selectedAssetId","chartRange","marketSymbol","marketOffset","pendingPick","internationalPage"];
 const backViews=[],forwardViews=[];let navDepth=0;
 function viewSnapshot(){return Object.fromEntries(viewKeys.map(k=>[k,state[k]??null]));}
 function detailOpen(){return state.mode==="portrait"&&state.page!==100&&state.portraitSide==="right";}
@@ -2274,6 +2275,70 @@ function travelHistory(dir,pageOnly=false){
  closeOverlay();render();syncHistoryButtons();loadMarketQuotes();loadNativeHistory();
  const k=leagueForPage();if(k)loadSportRound(k,activeRound(k));
 }
+function isNativeMarketPage(){return state.page!==700&&Array.isArray(widgetGroups[state.page]);}
+function currentPicker(){
+ if(detailOpen())return null;
+ return bodyEl.querySelector(".pane .match-slider");
+}
+function pickKey(el){
+ const d=el.dataset;
+ return state.page+":"+["go","match","market","asset","jumpMatch","jumpAsset","jumpPage","act"].map(k=>d[k]||"").join("|");
+}
+function pickerChoice(slider){
+ const items=pickerItems(slider);
+ if(!items.length)return null;
+ return items.find(el=>pickKey(el)===state.pendingPick)||items.find(el=>el.dataset.market&&el.dataset.market===state.marketSymbol)||items.find(el=>el.dataset.match&&el.dataset.match===state.matchCursorId)||items.find(el=>el.dataset.asset&&el.dataset.asset===state.selectedAssetId)||items[0];
+}
+function markPicker(slider,index,remember=true){
+ const items=pickerItems(slider);if(!items.length)return;
+ index=Math.max(0,Math.min(items.length-1,index));
+ const selected=items[index];
+ for(const el of items){
+  el.classList.remove("sel","remote-focus");
+  el.classList.toggle("drag-highlight",el===selected);
+  el.setAttribute("aria-selected",el===selected?"true":"false");
+  for(const name of el.querySelectorAll(".match-team,.market-name")){name.classList.toggle("y",el===selected);name.classList.toggle("w",el!==selected);}
+ }
+ previewMatch(slider,index);
+ if(remember){state.pendingPick=pickKey(selected);const item=remoteItems().find(i=>i.el===selected);if(item){state.cursorKey=item.key;state.cursorListKey=item.key;}}
+ return selected;
+}
+function restoreListSelection(){
+ const slider=currentPicker();if(!slider)return;
+ const choice=pickerChoice(slider);if(choice)markPicker(slider,pickerItems(slider).indexOf(choice));
+}
+function confirmPicker(){
+ const slider=currentPicker();if(!slider)return false;
+ const el=pickerChoice(slider);if(!el)return false;
+ navigationAction(()=>handleNavigationClick(el));return true;
+}
+function adjacentIndex(group,symbol,dir){
+ const index=group.findIndex(v=>v[0]===symbol);
+ const next=(index<0?0:index)+dir;
+ return next>=0&&next<group.length?next:-1;
+}
+function shiftChart(dir){
+ if(!isNativeMarketPage()||!detailOpen())return;
+ const group=widgetGroups[state.page],next=adjacentIndex(group,state.marketSymbol||group[0]?.[0],dir);
+ if(next<0)return;
+ state.marketSymbol=group[next][0];state.marketOffset=Math.floor(next/13)*13;
+ state.pendingPick=pickKey({dataset:{market:state.marketSymbol}});
+ state.cursorKey=null;state.cursorListKey=null;
+ render();loadMarketQuotes();loadNativeHistory();
+}
+function contextMiddle(spec){
+ const empty={label:"",act:"empty"};
+ if(detailOpen()&&isNativeMarketPage()){
+  const group=widgetGroups[state.page],symbol=state.marketSymbol||group[0]?.[0];
+  return [adjacentIndex(group,symbol,1)>=0?{label:"▼ Nächster",act:"chart-next"}:empty,adjacentIndex(group,symbol,-1)>=0?{label:"▲ Vorher",act:"chart-prev"}:empty];
+ }
+ const slider=currentPicker();
+ if(slider&&pickerItems(slider).length){
+  const yellow=leagueForPage()?{label:"Tabelle",act:"sport-table"}:isNativeMarketPage()&&(widgetGroups[state.page]||[]).length>13?{label:"Weitere",act:"market-next"}:empty;
+  return [{label:"Auswählen",act:"picker-confirm"},yellow];
+ }
+ return spec.footer.filter(i=>i.act!=="range").slice(0,2).concat([empty,empty]).slice(0,2);
+}
 let matchDrag=null;
 const REMOTE_ITEMS="[data-go],[data-match],[data-jump-match],[data-market],[data-asset],[data-jump-asset],[data-range],[data-act]";
 const REMOTE_ACTIONS=new Set(["round-prev","round-next","sport-table","sport-scorers","market-next","market-list","goals-prev","goals-next","overview-prev","overview-next"]);
@@ -2299,6 +2364,8 @@ function restoreRemoteCursor(){
 }
 function moveRemoteCursor(dir){
  if(ovPad.classList.contains("open")||!launch.hidden)return;
+ if(detailOpen()&&isNativeMarketPage()){shiftChart(dir);return;}
+ const slider=currentPicker();if(slider){const items=pickerItems(slider),i=items.indexOf(pickerChoice(slider));markPicker(slider,i+dir);return;}
  // On a detail view in portrait, return to its list before selecting the next item.
  if(state.mode==="portrait"&&state.page!==100&&state.portraitSide==="right"){
   state.portraitSide="left";state.cursorKey=state.cursorListKey;render();
@@ -2314,6 +2381,7 @@ function moveRemoteCursor(dir){
 }
 function activateRemoteCursor(){
  if(ovPad.classList.contains("open")||!launch.hidden)return;
+ if(confirmPicker())return;
  let item=remoteItems().find(i=>i.key===state.cursorKey);
  if(!item){moveRemoteCursor(1);return;}
  item.el.click();
@@ -2335,20 +2403,17 @@ function sliderIndex(slider,y){
  rows.forEach((el,i)=>{const r=el.getBoundingClientRect(),d=Math.abs(y-(r.top+r.bottom)/2);if(d<=dist){dist=d;best=i;}});
  return best;
 }
-function commitMatchPicker(slider,index){
- const el=pickerItems(slider)[index];if(!el){render();return;}
- el.click();
-}
+function commitMatchPicker(slider,index){markPicker(slider,index);syncHistoryButtons();}
 bodyEl.addEventListener("pointerdown",e=>{
  const slider=e.target.closest(".match-slider");if(!slider||!e.isPrimary||e.button!==0)return;
  e.preventDefault();e.stopPropagation();
  slider.classList.add("dragging");
  matchDrag={slider,pointer:e.pointerId,index:sliderIndex(slider,e.clientY)};
- slider.setPointerCapture(e.pointerId);previewMatch(slider,matchDrag.index);
+ slider.setPointerCapture(e.pointerId);markPicker(slider,matchDrag.index,false);
 });
 bodyEl.addEventListener("pointermove",e=>{
  if(!matchDrag||e.pointerId!==matchDrag.pointer)return;
- e.preventDefault();matchDrag.index=sliderIndex(matchDrag.slider,e.clientY);previewMatch(matchDrag.slider,matchDrag.index);
+ e.preventDefault();matchDrag.index=sliderIndex(matchDrag.slider,e.clientY);markPicker(matchDrag.slider,matchDrag.index,false);
 });
 function endMatchDrag(e,cancel=false){
  if(!matchDrag||e.pointerId!==matchDrag.pointer)return;
@@ -2364,13 +2429,17 @@ bodyEl.addEventListener("keydown",e=>{
  const slider=e.target.closest(".match-slider");if(!slider||!["ArrowUp","ArrowDown","Home","End","Enter"," "].includes(e.key))return;
  e.preventDefault();e.stopPropagation();
  const index=Number(slider.getAttribute("aria-valuenow"))-1;
- if(e.key==="Enter"||e.key===" "){commitMatchPicker(slider,index);return;}
+ if(e.key==="Enter"||e.key===" "){markPicker(slider,index);confirmPicker();return;}
  const next=e.key==="Home"?0:e.key==="End"?pickerItems(slider).length-1:index+(e.key==="ArrowUp"?-1:1);
- previewMatch(slider,next);
+ markPicker(slider,next);
 });
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-market], [data-go], [data-match], [data-jump-match], [data-asset], [data-jump-asset], [data-range], [data-d], [data-step], [data-act]");
   if (!el||el.disabled) return;
+  if(el.dataset.act==="picker-confirm"){confirmPicker();return;}
+  if(el.dataset.act==="chart-next"){shiftChart(1);return;}
+  if(el.dataset.act==="chart-prev"){shiftChart(-1);return;}
+  const slider=currentPicker();if(slider&&bodyEl.contains(el)){const index=pickerItems(slider).indexOf(el);if(index>=0){markPicker(slider,index);return;}}
   if(el.dataset.act==="history-list"){returnToList();return;}
   if(el.dataset.act==="history-page-back"){travelHistory(-1,true);return;}
   if(el.dataset.act==="history-back"){travelHistory(-1);return;}
@@ -2424,7 +2493,7 @@ function handleNavigationClick(el){
       case "cursor-ok":activateRemoteCursor();break;
       case "clear": clearDigit(); break;
       case "reload": reloadSim(); break;
-      case "market-next": state.marketOffset=(state.marketOffset||0)+13; if(state.marketOffset>=(widgetGroups[state.page]||[]).length)state.marketOffset=0;render();loadMarketQuotes();break;
+      case "market-next": state.pendingPick=null; state.marketSymbol=null; state.marketOffset=(state.marketOffset||0)+13; if(state.marketOffset>=(widgetGroups[state.page]||[]).length)state.marketOffset=0;state.marketSymbol=widgetGroups[state.page]?.[state.marketOffset]?.[0]||null;render();loadMarketQuotes();break;
       case "market-list": state.marketSymbol=null; if(state.mode==="portrait")state.portraitSide="right";render();break;
       case "fullscreen": toggleFullscreen(); break;
       case "sport-table":
@@ -2462,7 +2531,7 @@ function handleNavigationClick(el){
 }
 
 ptabL.onclick = () => navigationAction(()=>{ state.cursorKey=state.cursorListKey;state.portraitSide = "left"; render(); });
-ptabR.onclick = () => navigationAction(()=>{ state.cursorKey=null;state.portraitSide = "right"; render(); });
+ptabR.onclick = () => {if(isNativeMarketPage()&&!detailOpen()&&currentPicker()){const choice=pickerChoice(currentPicker());if(choice?.dataset.market){confirmPicker();return;}}navigationAction(()=>{ state.cursorKey=null;state.portraitSide = "right"; render(); });};
 
 // Tastatursteuerung
 document.addEventListener("keydown", e => {
@@ -2619,7 +2688,7 @@ function nativeChartRows(symbol,name,w){
 }
 function marketPage(title,w){
  const group=widgetGroups[state.page]||[],offset=state.marketOffset||0,items=group.slice(offset,offset+13);
- const symbol=state.marketSymbol||group[0]?.[0],name=group.find(v=>v[0]===symbol)?.[1]||"Kursdaten";
+ const symbol=group.some(v=>v[0]===state.marketSymbol)?state.marketSymbol:items[0]?.[0]||group[0]?.[0];state.marketSymbol=symbol||null;const name=group.find(v=>v[0]===symbol)?.[1]||"Kursdaten";
  const left=[barRow(title,w),...(state.page===720?[row(seg(" Terminkontrakte · USD / US-Cent","dim"))]:[]),'<div class="l market-grid-row y"><span> Wert</span><span class="market-number">Kurs</span><span class="market-number">%</span></div>',...items.map(([sym,n])=>nativeMarketRow(sym,n,w)),...(group.length>13?[row(seg(" Weitere "+(offset+1)+"–"+(offset+items.length)+"/"+group.length,"c"),'data-act="market-next"',"tap")]:[]),row(seg(" Kurse ggf. verzögert · Test","dim")),row(seg(" — = kein Kurs verfügbar","dim"))];
  return {left,right:nativeChartRows(symbol,name,w),tabL:"Kurse",tabR:"Chart",footer:[{label:"1T Tag",act:"range",val:"1T"},{label:"1W Woche",act:"range",val:"1W"},{label:"1J Jahr",act:"range",val:"1J"},{label:"700 Börse",act:"go",val:700}]};
 }
