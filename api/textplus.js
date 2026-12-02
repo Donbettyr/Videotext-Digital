@@ -17,7 +17,7 @@ function match(m,k){
  else if(last&&Number.isFinite(last.scoreTeam1)&&Number.isFinite(last.scoreTeam2))score=last.scoreTeam1+':'+last.scoreTeam2;
  else if(valid(half))score=half.pointsTeam1+':'+half.pointsTeam2;
  if(!Number.isSafeInteger(m.matchID))throw Error('Match-ID fehlt');
- return {id:k+'-'+m.matchID,home:text(m.team1?.teamName),away:text(m.team2?.teamName),homeS:text(m.team1?.shortName||m.team1?.teamName),awayS:text(m.team2?.shortName||m.team2?.teamName),score,ht:valid(half)?half.pointsTeam1+':'+half.pointsTeam2:'',status:m.matchIsFinished?'Ende':+d<=Date.now()?'Offen':date,live:false,stadion:text(m.location?.locationStadium),events:goals.map(g=>[Number.isFinite(g.matchMinute)?g.matchMinute+"'":'?',g.scoreTeam1+':'+g.scoreTeam2,text(g.goalGetterName), 'c'])};
+ return {id:k+'-'+m.matchID,kickoff:Number.isFinite(+d)?d.toISOString():null,finished:m.matchIsFinished===true,home:text(m.team1?.teamName),away:text(m.team2?.teamName),homeS:text(m.team1?.shortName||m.team1?.teamName),awayS:text(m.team2?.shortName||m.team2?.teamName),score,ht:valid(half)?half.pointsTeam1+':'+half.pointsTeam2:'',status:m.matchIsFinished?'Ende':+d<=Date.now()?'Offen':date,live:false,stadion:text(m.location?.locationStadium),events:goals.map(g=>[Number.isFinite(g.matchMinute)?g.matchMinute+"'":'?',g.scoreTeam1+':'+g.scoreTeam2,text(g.goalGetterName), 'c'])};
 }
 async function cup(){
  const now=new Date(),season=now.getUTCMonth()>=6?now.getUTCFullYear():now.getUTCFullYear()-1;
@@ -57,10 +57,24 @@ async function league(k,name){
  if(!Array.isArray(cur)||!cur.length)throw Error('Kein Spieltag');
  const season=Number(cur[0].leagueSeason),round=Number(cur[0].group?.groupOrderID);
  if(!Number.isInteger(season)||!Number.isInteger(round)||round<1)throw Error('Unbekannter Spieltag');
- const [next,table,scorers]=await Promise.all([get(`getmatchdata/${k}/${season}/${round+1}`),get(`getbltable/${k}/${season}`),get(`getgoalgetters/${k}/${season}`).catch(()=>[])]);
- if(!Array.isArray(next)||!Array.isArray(table)||!table.length)throw Error('Tabelle fehlt');
- return {name,season,roundCur:round,roundNext:round+1,matchesCur:cur.map(m=>match(m,k)),matchesNext:next.map(m=>match(m,k)),table:table.map(t=>[text(t.teamName),t.matches,t.goals+':'+t.opponentGoals,t.goalDiff,t.points]),scorers:Array.isArray(scorers)?scorers.filter(s=>typeof s.goalGetterName==='string'&&Number.isFinite(s.goalCount)).sort((a,b)=>b.goalCount-a.goalCount).map(s=>[s.goalGetterName,'—',s.goalCount,null]):[]};
+ const max=k==='bl3'?38:34;
+ const [prev,next,table,scorers]=await Promise.all([round>1?get(`getmatchdata/${k}/${season}/${round-1}`).catch(()=>null):Promise.resolve([]),round<max?get(`getmatchdata/${k}/${season}/${round+1}`).catch(()=>null):Promise.resolve([]),get(`getbltable/${k}/${season}`),get(`getgoalgetters/${k}/${season}`).catch(()=>[])]);
+ if(!Array.isArray(table)||!table.length)throw Error('Tabelle fehlt');
+ return {name,season,roundCur:round,roundPrev:round>1?round-1:null,roundNext:round<max?round+1:null,matchesCur:cur.map(m=>match(m,k)),matchesPrev:Array.isArray(prev)?prev.map(m=>match(m,k)):null,matchesNext:Array.isArray(next)?next.map(m=>match(m,k)):null,table:table.map(t=>[text(t.teamName),t.matches,t.goals+':'+t.opponentGoals,t.goalDiff,t.points]),scorers:Array.isArray(scorers)?scorers.filter(s=>typeof s.goalGetterName==='string'&&Number.isFinite(s.goalCount)).sort((a,b)=>b.goalCount-a.goalCount).map(s=>[s.goalGetterName,'—',s.goalCount,null]):[]};
 }
 let cache=null, pending=null;
 async function load(){if(cache&&Date.now()-Date.parse(cache.fetchedAt)<300000)return cache;if(!pending)pending=(async()=>{const result=await Promise.allSettled(Object.entries(leagues).map(([k,n])=>league(k,n)));const data={fetchedAt:new Date().toISOString(),leagues:{},errors:[]};Object.keys(leagues).forEach((k,i)=>{if(result[i].status==='fulfilled')data.leagues[k]=result[i].value;else data.errors.push(k);});if(!data.errors.length)cache=data;return data;})().finally(()=>pending=null);return pending;}
-module.exports=async(req,res)=>{if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Nur GET'});}try{const data=await load();res.setHeader('Cache-Control',data.errors.length?'no-store':'public, s-maxage=300');return res.status(Object.keys(data.leagues).length?200:503).json(data);}catch(e){return res.status(503).json({error:'Datenquelle nicht erreichbar'});}};
+const roundCache=new Map();
+async function getRound(k,season,round){
+ const max=k==='bl3'?38:34;
+ const now=new Date(),current=now.getUTCMonth()>=6?now.getUTCFullYear():now.getUTCFullYear()-1;
+ if(!['bl1','bl2','bl3'].includes(k)||!Number.isInteger(season)||season<current-1||season>current||!Number.isInteger(round)||round<1||round>max)throw Error('invalid_round');
+ const key=k+':'+season+':'+round,c=roundCache.get(key);if(c&&Date.now()-c.at<300000)return c.value;
+ const raw=await get('getmatchdata/'+k+'/'+season+'/'+round);
+ if(!Array.isArray(raw)||raw.some(m=>Number(m.group?.groupOrderID)!==round||Number(m.leagueSeason)!==season))throw Error('round_mismatch');
+ const value={league:k,season,round,matches:raw.map(m=>match(m,k)),fetchedAt:new Date().toISOString()};
+ if(roundCache.size>100)roundCache.clear();roundCache.set(key,{at:Date.now(),value});return value;
+}
+module.exports=async(req,res)=>{if(req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Nur GET'});}
+ if(req.query?.league!==undefined||req.query?.round!==undefined){try{const result=await getRound(String(req.query.league),Number(req.query.season),Number(req.query.round));res.setHeader('Cache-Control','public, s-maxage=300');return res.status(200).json(result);}catch(e){return res.status(e.message==='invalid_round'?400:503).json({error:'Spieltag nicht verfügbar'});}}
+ try{const data=await load();res.setHeader('Cache-Control',data.errors.length?'no-store':'public, s-maxage=300');return res.status(Object.keys(data.leagues).length?200:503).json(data);}catch(e){return res.status(503).json({error:'Datenquelle nicht erreichbar'});}};
