@@ -76,3 +76,7 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 
 ## v0.5.9
 - Unified selection rail on left-side menus and market lists (including P100 and P200), in addition to the existing match picker. A generous invisible touch target and small row-aligned marker preserve teletext styling. Nonselectable headings and blank rows are skipped; release opens the chosen entry. Right-side detail panes remain unchanged. Syntax and uneven row spacing selection smoke tested; visual device test pending.
+
+## v0.6.0
+- Navigation history records only numbered page transitions. Changing chart periods, selecting instruments or matches, or changing tabs does not add a page-history entry. Portrait back first returns from details to the current page's list; subsequent back/forward moves between numbered pages. Red Fastext returns to the list when viewing portrait details, otherwise restores the next previously visited page when available; blue goes to the previous numbered page (100 on startup). Green and yellow retain contextual actions; all three chart periods remain selectable in the chart itself.
+- Cleaned up match details: inset minutes and names, kickoff near scoreboard, stadium after event list. Reduced repeated provider text, keeping source information on P800 and required direct credits. Adjusted market list columns and selection rail spacing to reduce clipping. No change to data feeds. JavaScript syntax, page-history sequence and footer labels smoke tested; real-device visual testing pending.
