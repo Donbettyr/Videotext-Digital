@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Michatext Videotext v0.5.4</title>
+<title>Michatext Videotext v0.5.5</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -454,6 +454,18 @@
   #portrait-bar .pbar-btn {min-width:0;padding:0;}
   .remote-ok {border-color:var(--y);color:var(--y);font-weight:700;}
   #tv-body .remote-focus {background:#17365a !important;box-shadow:inset 0 0 0 1px var(--y);}
+  .match-picker {display:grid;grid-template-columns:minmax(0,1fr) 2.5ch;flex:0 0 auto;min-height:0;}
+  .match-picker-list {min-width:0;overflow:hidden;}
+  .match-picker-list .l {flex-shrink:0;}
+  .match-picker-list .drag-highlight {background:#17365a!important;box-shadow:inset 0 0 0 1px var(--y);}
+  .match-slider {position:relative;touch-action:none;user-select:none;cursor:ns-resize;min-width:0;outline:none;border-left:1px solid #444;}
+  .match-slider::before {content:"";position:absolute;left:45%;top:0;bottom:0;width:2px;background:#4b5465;}
+  .match-slider-thumb {position:absolute;left:12%;right:12%;height:calc(var(--lh)*1em);top:0;background:#ffee32;border:1px solid #777;box-sizing:border-box;pointer-events:none;}
+  .match-slider:focus-visible {outline:1px solid var(--y);}
+  .sport-view-tabs {display:grid;grid-template-columns:1fr 1fr;gap:1ch;flex-shrink:0;height:calc(var(--lh)*2em);align-items:center;}
+  .sport-view-tabs button {font:inherit;border:1px solid #4b5465;background:#0e1420;color:var(--c);height:calc(var(--lh)*1.6em);cursor:pointer;padding:0;min-width:0;}
+  .sport-view-tabs button.active {background:#ffee32;color:#000;border-color:#ffee32;}
+  .sport-view-tabs button.remote-focus {color:#fff!important;}
   body.mode-portrait #tv-foot .fx {font-size:.84em;}
   #compact-rail .rail-btn,#dock-slim .rail-btn {min-height:0;}
   .pbar-btn.pbar-pad {
@@ -545,7 +557,7 @@
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.5.4</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.5.5</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -1230,6 +1242,7 @@ const state = {
   portraitSide: "left",
   cursorKey: null,
   cursorListKey: null,
+  matchCursorId: null,
 
   sportRight: "table",   // "table" | "match" | "scorers"
   selectedMatchId: null,
@@ -1285,8 +1298,7 @@ function menuRow(p, txt, w, tag = "") {
 
 function renderMatchRow(m, w, showDot = false, jump=false) {
   const active = state.sportRight === "match" && state.selectedMatchId === m.id;
-  const wide = w >= 46;
-  const teamW = wide ? 14 : 11;
+  const teamW = Math.max(8,Math.floor((w-17)/2));
   const stW = w - (1 + teamW + 5 + 1 + teamW + 1);
   const hName = (m.home||"").length<=teamW?m.home:(m.homeS||m.home);
   const aName = (m.away||"").length<=teamW?m.away:(m.awayS||m.away);
@@ -1663,7 +1675,16 @@ async function loadSportRound(k,n,force=false){
 function changeSportRound(dir){
  const k=leagueForPage();if(!k)return;
  const n=activeRound(k),max=k==="bl3"?38:34;if(!Number.isInteger(n)||n+dir<1||n+dir>max)return;
- state.roundSelected=n+dir;state.selectedMatchId=null;state.sportRight="table";state.portraitSide="left";render();loadSportRound(k,n+dir);
+ state.roundSelected=n+dir;state.selectedMatchId=null;state.matchCursorId=null;state.sportRight="table";state.portraitSide="left";render();loadSportRound(k,n+dir);
+}
+function matchPickerRows(matches,w){
+ if(!matches?.length)return [];
+ const selected=matches.findIndex(m=>m.id===state.matchCursorId||m.id===state.selectedMatchId),index=Math.max(0,selected);
+ return ['<div class="match-picker" data-lines="'+matches.length+'"><div class="match-picker-list">'+matches.map(m=>renderMatchRow(m,w-3,true)).join("")+'</div><div class="match-slider" tabindex="0" role="slider" aria-label="Begegnung auswählen" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="'+matches.length+'" aria-valuenow="'+(index+1)+'" aria-valuetext="'+esc(matches[index].home+" gegen "+matches[index].away)+'"><div class="match-slider-thumb" style="top:'+(matches.length>1?index/(matches.length)*100:0)+'%"></div></div></div>'];
+}
+function sportViewTabs(){
+ const tab=(label,act,active)=>'<button data-act="'+act+'" class="'+(active?"active":"")+'" aria-pressed="'+active+'">'+label+'</button>';
+ return '<div class="sport-view-tabs" data-lines="2">'+tab("Tabelle","sport-table",state.sportRight==="table")+tab("Torschützen","sport-scorers",state.sportRight==="scorers")+'</div>';
 }
 function buildLeaguePage(k,w) {
  const l=SAMPLE.sport[k],n=activeRound(k),max=k==="bl3"?38:34,matches=n===null?[]:roundMatches(k,n),key=roundKey(k,n);
@@ -1672,9 +1693,9 @@ function buildLeaguePage(k,w) {
  const heading=l.name+" · "+(n===null?"Spieltag":n+". Spieltag");
  const dates=(matches||[]).map(m=>Date.parse(m.kickoff)).filter(Number.isFinite);const fmtDate=t=>new Date(t).toLocaleDateString("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit"});const dateLine=dates.length?row(seg(" "+fmtDate(Math.min(...dates))+" – "+fmtDate(Math.max(...dates)),"dim")):blankRow();
  const left=[barRow(heading,w),dateLine,row(seg(" ")+control("◀ Vorheriger","round-prev",prev)+seg(" ".repeat(Math.max(2,w-24)))+control("Nächster ▶","round-next",next)),sepRow(w),
- ...(matches||[]).map(m=>renderMatchRow(m,w,true)),
+ ...matchPickerRows(matches,w),
  ...(!matches?.length?[row(seg(dataStatus.fetching||sportRoundPending.has(key)?" Spieltag wird geladen ...":sportRoundErrors.has(key)?" Abruf fehlgeschlagen.":" Keine Begegnungen verfügbar.","y"))]:[]),
- blankRow(),row(seg(" [Torschützenliste]","c"),'data-act="sport-scorers"',"tap"),
+ blankRow(),sportViewTabs(),
  ...(state.page===201?[menuRow(220,"2. Bundesliga",w),menuRow(230,"3. Liga",w)]:[]),
  row(seg(" Tabelle zeigt den aktuellen Stand.","dim")),
  row(seg(dataStatus.error?" Datenabruf teilweise fehlgeschlagen":dataStatus.fetchedAt?" Abruf: "+new Date(dataStatus.fetchedAt).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):" Quelle: OpenLigaDB","dim"))];
@@ -1793,7 +1814,7 @@ const PAGES = {
     const cup=SAMPLE.sport.dfb;
     const matches=cup.matchesCur||[];
     const left=[barRow("DFB-POKAL "+(cup.roundName||""),w),row(seg(" Quelle: OpenLigaDB (Community)","dim")),
-    ...(matches.length?matches.slice(0,16).map(m=>renderMatchRow(m,w)): [row(seg(dataStatus.fetching?" Daten werden geladen ...":" Keine Pokaldaten verfügbar.","y"))]),
+    ...(matches.length?matchPickerRows(matches.slice(0,16),w): [row(seg(dataStatus.fetching?" Daten werden geladen ...":" Keine Pokaldaten verfügbar.","y"))]),
     blankRow(),row(seg(" Offen/Prüfen = nicht bestätigt.","dim")),row(seg(" Abruf: "+(dataStatus.fetchedAt?new Date(dataStatus.fetchedAt).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):"—"),"dim"))];
     const right=state.selectedMatchId&&MATCH_MAP.get(state.selectedMatchId)?renderMatchDetailsRight(state.selectedMatchId,w):[barRow("DFB-Pokal",w),blankRow(),row(seg(" Spiel für Details antippen.","w")),row(seg(" Ergebnisse mit DFB abgleichen:","y")),row('<a href="https://datencenter.dfb.de/competitions/33/seasons/current" target="_blank" rel="noopener noreferrer" style="color:#30f0ff"> Offizielles DFB-Datencenter ↗</a>')];
     return {left,right,tabL:"Pokalspiele",tabR:"Details",footer:[{label:"200 Sport",act:"go",val:200},{label:"210 1.BL",act:"go",val:210},{label:"235 Pokal",act:"go",val:235},{label:"100 Start",act:"go",val:100}]};
@@ -1929,7 +1950,7 @@ function detectModeAndGrid() {
 
 function padLines(arr) {
   const out=[];let used=0;
-  for(const item of arr){const n=item.includes('class="market-chart-plot"')?11:1;if(used+n>22)break;out.push(item);used+=n;}
+  for(const item of arr){const count=item.match(/data-lines="(\d+)"/);const n=count?Number(count[1]):item.includes('class="market-chart-plot"')?11:1;if(used+n>22)break;out.push(item);used+=n;}
   while(used++<22)out.push(blankRow());
   return out.join("");
 }
@@ -1938,9 +1959,10 @@ function michatextLogo(compact=false){
  const glyphs={M:["10001","11011","10101","10101","10001","10001","10001"],I:["11111","00100","00100","00100","00100","00100","11111"],C:["01111","10000","10000","10000","10000","10000","01111"],H:["10001","10001","10001","11111","10001","10001","10001"],A:["01110","10001","10001","11111","10001","10001","10001"],T:["11111","00100","00100","00100","00100","00100","00100"],E:["11111","10000","10000","11110","10000","10000","11111"],X:["10001","10001","01010","00100","01010","10001","10001"]};
  const word=(str,x,y,color)=>{let p="";[...str].forEach((ch,i)=>glyphs[ch].forEach((line,j)=>[...line].forEach((bit,k)=>{if(bit==="1")p+="M"+(x+i*6+k)+" "+(y+j)+"h1v1h-1z";})));return '<path d="'+p+'" fill="'+color+'"/>';};
  const art=compact?'<svg viewBox="0 0 58 11" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",1,1,"#30f0ff")+word("TEXT",32,1,"#ffee32")+'<path d="M1 10h14" stroke="#ff3333"/><path d="M15 10h14" stroke="#32ff5a"/><path d="M29 10h14" stroke="#ffee32"/><path d="M43 10h14" stroke="#2244ff"/></svg>':'<svg viewBox="0 0 33 23" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",2,1,"#30f0ff")+word("TEXT",5,11,"#ffee32")+'<path d="M2 21h7" stroke="#ff3333" stroke-width="2"/><path d="M9 21h7" stroke="#32ff5a" stroke-width="2"/><path d="M16 21h7" stroke="#ffee32" stroke-width="2"/><path d="M23 21h8" stroke="#2244ff" stroke-width="2"/></svg>';
- return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.5.4 · Testversion</div></div>';
+ return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.5.5 · Testversion</div></div>';
 }
 function render() {
+  if(matchDrag)return;
   const cfg = detectModeAndGrid();
   state.mode = cfg.mode;
   state.paneW = cfg.paneW;
@@ -1953,7 +1975,7 @@ function render() {
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
   const demoPage = false;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.5.4";
+  const sourceTag = demoPage ? " DEMO" : " v0.5.5";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -1995,7 +2017,7 @@ function render() {
     bodyEl.classList.toggle("single",mobile);
     if(mobile){
       const categories=[[200,"Sport & Fußball"],[700,"Börse & Finanzen"],[710,"Kryptowährungen"],[720,"Rohstoffe"],[101,"Aktuelles im Überblick"],[800,"Info & Seitenverzeichnis"]];
-      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.5.4 · Testversion","dim"))+'</div>';
+      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.5.5 · Testversion","dim"))+'</div>';
     }else{
       bodyEl.innerHTML='<div class="pane">'+padLines(spec.left)+'</div><div class="pane-sep"></div><div class="pane">'+michatextLogo(false)+'</div>';
     }
@@ -2097,6 +2119,7 @@ function go(p) {
   state.marketSymbol=null; state.marketOffset=0; state.chartRange="1T";
   state.sportRight = "table";
   state.selectedMatchId = null;
+  state.matchCursorId = null;
   state.roundSelected = null;
   if (state.page === 700) state.selectedAssetId = null;
   closeOverlay();
@@ -2131,6 +2154,7 @@ function reloadSim() {
   refreshFootball(); refreshFinance();loadMarketQuotes(true);loadNativeHistory(true);const k=leagueForPage();if(k)loadSportRound(k,activeRound(k),true);
 }
 
+let matchDrag=null;
 const REMOTE_ITEMS="[data-go],[data-match],[data-jump-match],[data-market],[data-asset],[data-jump-asset],[data-range],[data-act]";
 const REMOTE_ACTIONS=new Set(["round-prev","round-next","sport-table","sport-scorers","market-next","market-list"]);
 function remoteItems(){
@@ -2174,6 +2198,52 @@ function activateRemoteCursor(){
  if(!item){moveRemoteCursor(1);return;}
  item.el.click();
 }
+function pickerItems(slider){return [...slider.parentElement.querySelectorAll(".match-picker-list [data-match]")];}
+function previewMatch(slider,index){
+ const items=pickerItems(slider);if(!items.length)return;
+ index=Math.max(0,Math.min(items.length-1,index));
+ items.forEach((el,i)=>el.classList.toggle("drag-highlight",i===index));
+ slider.querySelector(".match-slider-thumb").style.top=(index/items.length*100)+"%";
+ slider.setAttribute("aria-valuenow",String(index+1));
+ slider.setAttribute("aria-valuetext",items[index].textContent.trim());
+ return items[index];
+}
+function sliderIndex(slider,y){
+ const rect=slider.getBoundingClientRect(),count=pickerItems(slider).length;
+ return Math.max(0,Math.min(count-1,Math.floor((y-rect.top)/Math.max(1,rect.height)*count)));
+}
+function commitMatchPicker(slider,index){
+ const el=pickerItems(slider)[index];if(!el){render();return;}
+ state.matchCursorId=el.dataset.match;el.click();
+}
+bodyEl.addEventListener("pointerdown",e=>{
+ const slider=e.target.closest(".match-slider");if(!slider||!e.isPrimary||e.button!==0)return;
+ e.preventDefault();e.stopPropagation();
+ matchDrag={slider,pointer:e.pointerId,index:sliderIndex(slider,e.clientY)};
+ slider.setPointerCapture(e.pointerId);previewMatch(slider,matchDrag.index);
+});
+bodyEl.addEventListener("pointermove",e=>{
+ if(!matchDrag||e.pointerId!==matchDrag.pointer)return;
+ e.preventDefault();matchDrag.index=sliderIndex(matchDrag.slider,e.clientY);previewMatch(matchDrag.slider,matchDrag.index);
+});
+function endMatchDrag(e,cancel=false){
+ if(!matchDrag||e.pointerId!==matchDrag.pointer)return;
+ const d=matchDrag;matchDrag=null;
+ if(d.slider.hasPointerCapture(e.pointerId))d.slider.releasePointerCapture(e.pointerId);
+ if(cancel){render();return;}
+ commitMatchPicker(d.slider,sliderIndex(d.slider,e.clientY));
+}
+bodyEl.addEventListener("pointerup",e=>endMatchDrag(e));
+bodyEl.addEventListener("pointercancel",e=>endMatchDrag(e,true));
+bodyEl.addEventListener("lostpointercapture",e=>endMatchDrag(e,true));
+bodyEl.addEventListener("keydown",e=>{
+ const slider=e.target.closest(".match-slider");if(!slider||!["ArrowUp","ArrowDown","Home","End","Enter"," "].includes(e.key))return;
+ e.preventDefault();e.stopPropagation();
+ const index=Number(slider.getAttribute("aria-valuenow"))-1;
+ if(e.key==="Enter"||e.key===" "){commitMatchPicker(slider,index);return;}
+ const next=e.key==="Home"?0:e.key==="End"?pickerItems(slider).length-1:index+(e.key==="ArrowUp"?-1:1);
+ previewMatch(slider,next);
+});
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-market], [data-go], [data-match], [data-jump-match], [data-asset], [data-jump-asset], [data-range], [data-d], [data-step], [data-act]");
   if (!el) return;
@@ -2191,6 +2261,7 @@ document.addEventListener("click", e => {
     if (state.mode === "portrait") state.portraitSide = "right";
     render();
   } else if (el.dataset.match) {
+    state.matchCursorId=el.dataset.match;
     state.selectedMatchId = el.dataset.match;
     state.sportRight = "match";
     if (state.mode === "portrait") state.portraitSide = "right";
@@ -2267,15 +2338,16 @@ document.addEventListener("keydown", e => {
 });
 
 // Wischgesten links/rechts zum Seitenblättern
-let sx = 0, sy = 0;
+let sx = 0, sy = 0, swipeBlocked=false;
 stageEl.addEventListener("touchstart", e => {
-  if (e.touches.length !== 1) return;
+  swipeBlocked=Boolean(e.target.closest(".match-slider"));
+  if (e.touches.length !== 1||swipeBlocked) return;
   sx = e.touches[0].clientX;
   sy = e.touches[0].clientY;
 }, { passive: true });
 
 stageEl.addEventListener("touchend", e => {
-  if (e.changedTouches.length !== 1) return;
+  if (e.changedTouches.length !== 1||swipeBlocked){swipeBlocked=false;return;}
   const dx = e.changedTouches[0].clientX - sx;
   const dy = e.changedTouches[0].clientY - sy;
   if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.4) {
