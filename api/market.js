@@ -20,6 +20,17 @@ async function pull(key,range){
  const time=m.regularMarketTime*1000,price=m.regularMarketPrice;
  if(!Number.isFinite(time)||time>Date.now()+60000||Date.now()-time>7*86400000||!Number.isFinite(price)||price<=0)throw Error('Invalid timestamp');
  const last=points.at(-1),prev=points.at(-2);
+ // Do not mix the quote with an inconsistent historical observation.
+ if(range==='Q'&&Math.abs(last.price-price)/price>0.015){
+  const intra=await load(key,'1T');
+  const end=intra.points.at(-1),it=Date.parse(intra.asOf);
+  if(intra.providerSymbol!==symbol||intra.exchange!==m.exchangeName||intra.currency!==m.currency||Math.abs(intra.price-price)/price>0.002||Math.abs(it-time)>1800000||Math.abs(end.price-intra.price)/intra.price>0.002||Math.abs(Date.parse(end.time)-it)>1800000)throw Error('Quote/history mismatch');
+  const zone=intra.timezone||'UTC',fmt=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});
+  const day=fmt.format(new Date(it)),prior=points.filter(p=>fmt.format(new Date(p.time))<day).at(-1);
+  const base=intra.previousClose;
+  const pct=prior&&Number.isFinite(base)&&base>0&&Math.abs(prior.price-base)/base<=0.002?(intra.price/base-1)*100:null;
+  return {...intra,range:'Q',points:undefined,pct,quoteBasis:'intraday-confirmed',previousClose:undefined};
+ }
  if(range!=='1T'&&Math.abs(last.price-price)/price>0.015)throw Error('Quote/history mismatch');
  const pct=range==='1T'?null:(price/prev.price-1)*100;
  // Use provider session metadata only for the actual date of the intraday series.
@@ -32,7 +43,8 @@ async function pull(key,range){
   }
  }catch(e){timezone=null;session=null;}
 
- return {symbol:key,providerSymbol:symbol,range,source:'Yahoo Finance (Test)',exchange:m.exchangeName,currency:m.currency,timezone,session,asOf:new Date(time).toISOString(),price,pct,kind:range==='1T'?'intraday':'daily-close',points:range==='Q'?undefined:points};
+ const previousClose=range==='1T'&&Number.isFinite(m.chartPreviousClose)&&m.chartPreviousClose>0?m.chartPreviousClose:null;
+ return {symbol:key,providerSymbol:symbol,range,previousClose,source:'Yahoo Finance (Test)',exchange:m.exchangeName,currency:m.currency,timezone,session,asOf:new Date(time).toISOString(),price,pct,kind:range==='1T'?'intraday':'daily-close',points:range==='Q'?undefined:points};
 }
 async function load(key,range){const k=key+':'+range;const c=cache.get(k);if(c&&Date.now()-c.at<600000)return c.value;if(pending.has(k))return pending.get(k);const p=pull(key,range).then(value=>{cache.set(k,{at:Date.now(),value});return value;}).finally(()=>pending.delete(k));pending.set(k,p);return p;}
 module.exports=async(req,res)=>{
