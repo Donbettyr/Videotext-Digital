@@ -47,3 +47,8 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 ## v0.5.1
 - P100: original dual-pane layout restored in landscape, category navigation on left and custom pixel-letter Michatext logo on right. Portrait shows the compact logo above categories; no repeated small brand in the start header.
 - Native historical market charts now span the pane, with three y-axis grid labels, real date/time labels, and distinct square markers for weekly observations. No additional simulated data points. Data sources unchanged.
+
+## v0.5.2
+- 1T: trading-session opening/middle/closing times using provider session metadata and exchange-local timezone; fall back to actual observation span if metadata is absent or not applicable. Future hours remain empty, no extrapolated prices.
+- 1W: actual weekday abbreviations at each trading-day observation.
+- 1J: numeric calendar month labels at their positions on the time axis, with redundant colliding labels at partial edges omitted. Dates in the chart footer identify the period and year.
