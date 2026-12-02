@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TEXT+ Videotext</title>
+<title>TEXT+ Videotext v0.2.0</title>
+<meta name="theme-color" content="#111216">
+<link rel="manifest" href="/manifest.webmanifest">
 <style>
   :root {
     --bg: #111216;
@@ -338,7 +340,7 @@
 
   .dock-top {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3,1fr);
     gap: 6px;
     flex-shrink: 0;
   }
@@ -499,9 +501,26 @@
     display: inline-block;
     animation: spinOnce 0.5s ease;
   }
+
+  #launch-screen {position:fixed;inset:0;z-index:100;background:#101116;display:grid;place-items:center;padding:24px;text-align:center}
+  #launch-screen[hidden]{display:none}
+  #launch-screen .launch-panel{width:min(420px,100%);display:grid;gap:14px}
+  #launch-screen h1{font-family:var(--mono);color:var(--y);margin:0;font-size:clamp(2rem,7vw,3rem)}
+  #launch-screen p{margin:0;color:#d0d4dd}
+  #launch-screen button{min-height:48px;font-size:1rem}
+  #full-msg{color:var(--y);font-size:.85rem;min-height:1em}
+  .full-icon{width:18px;height:18px;flex-shrink:0}
+  .market-widget{height:100%;width:100%;display:flex;flex-direction:column;background:#131722;overflow:hidden;font:12px system-ui}
+  .market-widget .tradingview-widget-container__widget{flex:1;min-height:0}
+  .market-widget .tradingview-widget-copyright{font:10px system-ui;text-align:center;padding:2px;color:#cbd5e1}
+  .market-widget a{color:#8cb9ff}
+  body.mode-compact #compact-rail{gap:3px}
+  body.mode-compact .rail-btn{min-height:22px}
+  body.mode-portrait .pbar-btn{min-width:0}
 </style>
 </head>
 <body class="mode-tablet">
+<div id="launch-screen" hidden><div class="launch-panel"><h1>TEXT+</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.2.0</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -524,7 +543,7 @@
   <!-- MODUS A: TABLET-QUERFORMAT FERNBEDIENUNG (OHNE DOPPELTE FARBTASTEN) -->
   <aside id="tablet-dock" aria-label="Fernbedienung">
     <div id="dock-full">
-      <div class="dock-top">
+      <div class="dock-top"><button class="btn mini-btn muted" data-act="fullscreen" title="Vollbild umschalten" aria-label="Vollbild umschalten"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
         <button class="btn mini-btn muted" data-act="swap-dock" title="Fernbedienung links/rechts">⇄</button>
         <button class="btn mini-btn muted" data-act="collapse-dock" title="Fernbedienung einklappen">»</button>
       </div>
@@ -553,7 +572,7 @@
       </div>
     </div>
 
-    <div id="dock-slim">
+    <div id="dock-slim"><button class="btn rail-btn" data-act="fullscreen" title="Vollbild umschalten" aria-label="Vollbild umschalten"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
       <button class="btn rail-btn accent" data-act="collapse-dock" title="Ausklappen">«</button>
       <button class="btn rail-btn" data-go="100" title="Startseite 100">100</button>
       <button class="btn rail-btn" data-act="reload" title="Aktualisieren"><span class="reload-ico">↻</span></button>
@@ -563,7 +582,7 @@
   </aside>
 
   <!-- MODUS B: KOMPAKTES SMARTPHONE-QUERFORMAT (46px Werkzeugleiste) -->
-  <aside id="compact-rail" aria-label="Werkzeugleiste">
+  <aside id="compact-rail" aria-label="Werkzeugleiste"><button class="btn rail-btn" data-act="fullscreen" title="Vollbild umschalten" aria-label="Vollbild umschalten"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
     <button class="btn rail-btn accent" data-act="open-overlay" title="Ziffernblock">123</button>
     <button class="btn rail-btn" data-go="100" title="Startseite 100">100</button>
     <button class="btn rail-btn" data-act="reload" title="Aktualisieren"><span class="reload-ico">↻</span></button>
@@ -572,7 +591,7 @@
   </aside>
 
   <!-- MODUS C: HOCHFORMAT UNTERE BEDIENLEISTE -->
-  <nav id="portrait-bar" aria-label="Steuerung">
+  <nav id="portrait-bar" aria-label="Steuerung"><button class="btn pbar-btn" data-act="fullscreen" title="Vollbild umschalten" aria-label="Vollbild umschalten"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
     <button class="btn pbar-btn" data-go="100">100</button>
     <button class="btn pbar-btn" data-step="-1" aria-label="Vorherige Seite">‹</button>
     <button class="btn pbar-btn" data-step="1" aria-label="Nächste Seite">›</button>
@@ -1051,6 +1070,9 @@ for (const k of ["bl1", "bl2", "bl3"]) {
   Object.assign(l, {roundCur: "–", roundNext: "–", matchesCur: [], matchesNext: [], table: [], scorers: []});
 }
 SAMPLE.sportNews = ["Nachrichten noch nicht angebunden."];
+const financeStatus={fetching:false,errors:[],loaded:false};
+for(const list of Object.values(SAMPLE.markets)) if(Array.isArray(list)) for(const a of list) if(a&&a.id){a.price=null;a.pct=null;a.w52=null;}
+SAMPLE.markets.rates=[["Zinsen","—","—"]];
 const MATCH_MAP = new Map();
 const ASSET_MAP = new Map();
 
@@ -1134,8 +1156,9 @@ const padL = (t, n) => { const s = cut(t, n); return " ".repeat(Math.max(0, n - 
 const seg = (t, c = "w") => `<span class="${c}">${esc(t)}</span>`;
 
 const num = (v, d = 2) => Number(v).toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
-const sgn = (v, d = 2) => (v > 0 ? "+" : v < 0 ? "-" : " ") + num(Math.abs(v), d);
+const sgn = (v, d = 2) => Number.isFinite(v) ? (v > 0 ? "+" : v < 0 ? "-" : " ") + num(Math.abs(v), d) : "—";
 const fmtPrice = (a, v = a.price) => {
+  if (!Number.isFinite(v)) return "—";
   const d = a.dec !== undefined ? a.dec : (v >= 1000 ? 1 : 2);
   return num(v, d);
 };
@@ -1471,6 +1494,25 @@ function buildTeletextChart(asset, range, w, heightRows = 10) {
 }
 
 function renderAssetChartRight(assetId, w) {
+  const quote=ASSET_MAP.get(assetId);
+  if(!quote)return [barRow("Kursdaten",w)];
+  const out=[barRow(quote.name+" ("+quote.unit+")",w),blankRow(),
+    row(seg(" Kurs: "+fmtPrice(quote),"c")),
+    row(seg(" Änderung: "+(Number.isFinite(quote.pct)?sgn(quote.pct)+"%":"—"),Number.isFinite(quote.pct)?(quote.pct>=0?"g":"r"):"dim")),
+    row(seg(" "+(quote.period||"Nicht verfügbar"),"dim")),
+    blankRow(),
+    row(seg(" Quelle: "+(quote.source||"Nicht verfügbar"),"y")),
+    row(seg(" Stand: "+(quote.asOf?quote.asOf.slice(0,19).replace("T"," "):"—"),"dim")),
+    blankRow()];
+  if(quote.history?.length>1){
+    const lo=Math.min(...quote.history),hi=Math.max(...quote.history);
+    out.push(row(seg(" Letzte Referenzkurse", "y")));
+    for(const n of quote.history)out.push(row(seg(" "+fmtPrice(quote,n)+" ","c")+seg("█".repeat(1+Math.round(20*(n-lo)/Math.max(1e-8,hi-lo))),"g")));
+  }else out.push(row(seg(" Historischer Chart noch nicht verfügbar.","dim")));
+  if(financeStatus.errors.length)out.push(row(seg(" Teilweiser Datenabruf-Fehler.","y")));
+  return out;
+}
+function legacyAssetChartRight(assetId, w) {
   const a = ASSET_MAP.get(assetId) || SAMPLE.markets.daxStocks[0];
   const r = state.chartRange;
   const { ser, col, lines } = buildTeletextChart(a, r, w, 10);
@@ -1525,7 +1567,7 @@ function renderAssetListPage(title, list, w) {
       seg(sel ? "▸" : " ", sel ? "y" : "w") +
       seg(pad(a.name, nameW), sel ? "y" : "w") +
       seg(padL(fmtPrice(a), 11), "c") +
-      seg(padL(sgn(a.pct) + "%", 9), a.pct >= 0 ? "g" : "r"),
+      seg(padL((Number.isFinite(a.pct)?sgn(a.pct)+"%":"—"), 9), a.pct >= 0 ? "g" : "r"),
       `data-asset="${a.id}"`,
       "tap" + (sel ? " sel" : "")
     ));
@@ -1655,15 +1697,15 @@ const PAGES = {
       }),
       blankRow(),
       sepRow(w),
-      row(seg(" MÄRKTE: DEMODATEN (keine Echtkurse)", "y")),
+      row(seg(" MÄRKTE: EZB / Kraken / TradingView", "y")),
       ...quickMarkets.map(({ a, p }) => row(
         seg(" " + pad(a.name, mNameW), "w") +
         seg(padL(fmtPrice(a), 11), "c") +
-        seg(padL(sgn(a.pct) + "%", 9), a.pct >= 0 ? "g" : "r"),
+        seg(padL((Number.isFinite(a.pct)?sgn(a.pct)+"%":"—"), 9), a.pct >= 0 ? "g" : "r"),
         `data-jump-asset="${a.id}" data-jump-page="${p}"`, "tap"
       )),
       blankRow(),
-      row(seg(" Alle Marktwerte und Charts simuliert.", "dim"))
+      row(seg(" — = Kurs derzeit nicht verfügbar.", "dim"))
     ];
 
     return {
@@ -1862,7 +1904,7 @@ const PAGES = {
         left.push(row(
           seg(" " + pad(idx.name, nameW), "w") +
           seg(padL(fmtPrice(idx), 11), "c") +
-          seg(padL(sgn(idx.pct) + "%", 9), idx.pct >= 0 ? "g" : "r") +
+          seg(padL((Number.isFinite(idx.pct)?sgn(idx.pct)+"%":"—"), 9), idx.pct >= 0 ? "g" : "r") +
           seg(hint, "dim"),
           attrs, "tap"
         ));
@@ -1879,13 +1921,13 @@ const PAGES = {
       tabR = ASSET_MAP.get(state.selectedAssetId).name;
     } else {
       const fxNameW = w - 22;
-      const daxChart = buildTeletextChart(ASSET_MAP.get("dax"), "1T", w, 7);
+      const daxChart = {lines:[row(seg(" Börsenkurse im linken Bereich.","dim"))]};
       right = [
-        barRow("Währungen, Zinsen & DAX-Chart", w),
+        barRow("EZB-Referenzkurse", w),
         ...SAMPLE.markets.fx.map(f => row(
           seg(" " + pad(f.name, fxNameW), "w") +
           seg(padL(fmtPrice(f), 11), "c") +
-          seg(padL(sgn(f.pct) + "%", 9), f.pct >= 0 ? "g" : "r"),
+          seg(padL((Number.isFinite(f.pct)?sgn(f.pct)+"%":"—"), 9), f.pct >= 0 ? "g" : "r"),
           `data-asset="${f.id}"`, "tap"
         )),
         sepRow(w),
@@ -1893,7 +1935,7 @@ const PAGES = {
           seg(" " + pad(nm, w - 19), "w") + seg(padL(val, 9), "y") + seg(padL(chg, 8), "dim")
         )),
         sepRow(w),
-        row(seg(" DAX TAGESVERLAUF (1T)", "y")),
+        row(seg(" EZB / Börsentage · kein Live-FX", "y")),
         ...daxChart.lines
       ];
       tabR = "Währungen & DAX";
@@ -2039,9 +2081,9 @@ function render() {
 
   const w = state.paneW;
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
-  const demoPage = state.page === 240 || state.page === 250 || (state.page >= 700 && state.page <= 720);
+  const demoPage = state.page === 240 || state.page === 250;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : state.page === 100 ? " TEST" : " v0.1";
+  const sourceTag = demoPage ? " DEMO" : " v0.2";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -2107,6 +2149,7 @@ function render() {
   ptabL.classList.toggle("active", state.portraitSide === "left");
   ptabR.classList.toggle("active", state.portraitSide === "right");
 
+  mountMarketWidget();
   scheduleFit();
 }
 
@@ -2197,7 +2240,7 @@ function reloadSim() {
     void el.offsetWidth;
     el.classList.add("spinning");
   });
-  refreshFootball();
+  refreshFootball(); refreshFinance();
 }
 
 document.addEventListener("click", e => {
@@ -2240,6 +2283,7 @@ document.addEventListener("click", e => {
     switch (el.dataset.act) {
       case "clear": clearDigit(); break;
       case "reload": reloadSim(); break;
+      case "fullscreen": toggleFullscreen(); break;
       case "sport-table":
         state.sportRight = "table";
         state.selectedMatchId = null;
@@ -2328,7 +2372,7 @@ setInterval(() => {
 
 async function refreshFootball() {
   if (dataStatus.fetching) return;
-  dataStatus.fetching = true; render();
+  dataStatus.fetching = true; if(state.page<700)render();
   try {
     const r = await fetch('/api/textplus', {signal: AbortSignal.timeout(30000)});
     if (!r.ok) throw new Error('Daten nicht verfügbar');
@@ -2341,12 +2385,50 @@ async function refreshFootball() {
     dataStatus.error = Boolean(d.errors?.length);
     buildLookups();
   } catch(e) { dataStatus.error = true; } 
-  finally { dataStatus.fetching = false; render(); }
+  finally { dataStatus.fetching = false; if(state.page<700)render(); }
 }
+
+const widgetGroups={
+  700:[["INDEX:DEU40","DAX"],["FOREXCOM:SPXUSD","S&P 500 (CFD)"],["FOREXCOM:NSXUSD","US 100 (CFD)"],["FOREXCOM:DJI","Dow Jones"],["INDEX:NKY","Nikkei 225"],["FOREXCOM:UKXGBP","FTSE 100"]],
+  701:[["XETR:RHM","Rheinmetall"],["XETR:ENR","Siemens Energy"],["XETR:DBK","Deutsche Bank"],["XETR:SAP","SAP"],["XETR:DTE","Telekom"],["XETR:ALV","Allianz"],["XETR:BAS","BASF"],["XETR:BMW","BMW"],["XETR:SIE","Siemens"],["XETR:ADS","Adidas"],["XETR:MBG","Mercedes-Benz"],["XETR:VOW3","VW Vz"],["XETR:AIR","Airbus"]],
+  702:[["EURONEXT:ASML","ASML"],["EURONEXT:MC","LVMH"],["OMXCOP:NOVO_B","Novo Nordisk (DKK)"],["XETR:LHA","Lufthansa"],["XETR:TKA","Thyssenkrupp"],["XETR:NEM","Nemetschek"],["SIX:NESN","Nestlé"],["EURONEXT:TTE","TotalEnergies"],["EURONEXT:SAN","Sanofi"],["XETR:PUM","Puma"]],
+  703:[["NASDAQ:NVDA","NVIDIA"],["NASDAQ:AAPL","Apple"],["NASDAQ:MSFT","Microsoft"],["NASDAQ:GOOGL","Alphabet"],["NASDAQ:AMZN","Amazon"],["NASDAQ:META","Meta"],["NASDAQ:TSLA","Tesla"],["NASDAQ:AVGO","Broadcom"],["NASDAQ:AMD","AMD"],["NASDAQ:NFLX","Netflix"]],
+  720:[["OANDA:XAUUSD","Gold (Spot)"],["OANDA:XAGUSD","Silber (Spot)"],["OANDA:XPTUSD","Platin (Spot)"],["TVC:UKOIL","Brent"],["TVC:USOIL","WTI"],["NYMEX:NG1!","Erdgas Futures"],["COMEX:HG1!","Kupfer Futures"],["ICEUS:KC1!","Kaffee Futures"],["CBOT:ZW1!","Weizen Futures"]]
+};
+function mountMarketWidget(){
+  const group=widgetGroups[state.page];if(!group)return;
+  const left=state.page===700;
+  if(state.mode==="portrait"&&state.portraitSide!==(left?"left":"right"))return;
+  const panes=bodyEl.querySelectorAll(".pane"),pane=panes[state.mode==="portrait"||left?0:1];
+  if(!pane)return;
+  const host=document.createElement("div");host.className="tradingview-widget-container market-widget";
+  const inner=document.createElement("div");inner.className="tradingview-widget-container__widget";host.append(inner);
+  const credit=document.createElement("div");credit.className="tradingview-widget-copyright";credit.innerHTML='<a href="https://de.tradingview.com/markets/" target="_blank" rel="noopener noreferrer">Kurse von TradingView</a> · ggf. verzögert';host.append(credit);
+  pane.replaceChildren(host);
+  const script=document.createElement("script");script.async=true;script.src="https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js";
+  script.textContent=JSON.stringify({width:"100%",height:"100%",symbolsGroups:[{name:"Kurse",symbols:group.map(([name,displayName])=>({name,displayName}))}],showSymbolLogo:false,isTransparent:false,colorTheme:"dark",locale:"de"});host.append(script);
+}
+async function refreshFinance(){
+ if(financeStatus.fetching||location.protocol==="file:")return;financeStatus.fetching=true;
+ try{const r=await fetch("/api/finance",{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error("Abruf");const d=await r.json();financeStatus.errors=d.errors||[];financeStatus.loaded=true;
+ for(const k of ["fx","crypto"])for(const a of SAMPLE.markets[k]){const q=d.quotes?.[a.id];Object.assign(a,{price:null,pct:null,source:null,asOf:null,period:null,history:null});if(q&&Number.isFinite(q.price))Object.assign(a,q);}
+ buildLookups();
+ }catch(e){financeStatus.errors=["Abruf"];for(const k of ["fx","crypto"])for(const a of SAMPLE.markets[k])Object.assign(a,{price:null,pct:null,source:null,asOf:null,history:null});}
+ finally{financeStatus.fetching=false;if(state.page===100||state.page>=700)render();}
+}
+const launch=document.getElementById("launch-screen");
+function inFullscreen(){return Boolean(document.fullscreenElement||document.webkitFullscreenElement||matchMedia("(display-mode: fullscreen)").matches);}
+async function enterFullscreen(){const el=document.documentElement;const fn=el.requestFullscreen||el.webkitRequestFullscreen;if(!fn)throw Error("Nicht unterstützt");await fn.call(el);}
+async function toggleFullscreen(){try{if(document.fullscreenElement||document.webkitFullscreenElement){const f=document.exitFullscreen||document.webkitExitFullscreen;await f.call(document);}else if(!inFullscreen())await enterFullscreen();}catch(e){alert("Vollbild ist in diesem Browser nicht verfügbar. Öffne TEXT+ direkt im Browser oder über den Startbildschirm.");}}
+document.getElementById("start-full").onclick=async()=>{try{if(!inFullscreen())await enterFullscreen();launch.hidden=true;render();}catch(e){document.getElementById("full-msg").textContent="Vollbild nicht verfügbar. Bitte im Browser öffnen oder ohne Vollbild starten."; }};
+document.getElementById("start-normal").onclick=()=>{launch.hidden=true;render();};
+document.addEventListener("fullscreenchange",()=>{if(inFullscreen())launch.hidden=true;handleResize();});
+document.addEventListener("webkitfullscreenchange",handleResize);
 render();
+launch.hidden=inFullscreen()||matchMedia("(display-mode: standalone)").matches;
 if (location.protocol !== 'file:') {
-  refreshFootball();
-  setInterval(() => { if (!document.hidden) refreshFootball(); }, 300000);
+  refreshFootball(); refreshFinance();
+  setInterval(() => { if (!document.hidden) {refreshFootball();refreshFinance();} }, 300000);
 }
 </script>
 </body>
