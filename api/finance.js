@@ -48,4 +48,22 @@ async function cryptoMarket(){
  return {eur:rows(eur,'EUR'),usd:rows(usd,'USD'),total:{EUR:data.total_market_cap.eur,USD:data.total_market_cap.usd,asOf:new Date(asOf).toISOString(),pctUSD:Number.isFinite(data.market_cap_change_percentage_24h_usd)?data.market_cap_change_percentage_24h_usd:null},source:'CoinGecko'};
 }
 
-module.exports=async(req,res)=>{if(req.method!=='GET')return res.status(405).end();const r=await Promise.allSettled([crypto('EUR'),crypto('USD'),fx(),dax(),cryptoMarket()]);const quotes=Object.assign({},...r.slice(0,4).filter(x=>x.status==='fulfilled').map(x=>x.value));const errors=r.flatMap((x,i)=>x.status==='rejected'?[['Kraken EUR','Kraken USD','EZB','DAX','CoinGecko'][i]]:[]);res.setHeader('Cache-Control',errors.length?'no-store':'public, s-maxage=300');return res.status(Object.keys(quotes).length?200:503).json({quotes,cryptoMarket:r[4].status==='fulfilled'?r[4].value:null,errors,fetchedAt:new Date().toISOString()});};
+
+// Independent fallback for the global ranking. EUR aggregate is explicitly converted,
+// because the global endpoint provides USD only. Individual EUR quotes are provider values.
+async function paprikaMarket(){
+ const base='https://api.coinpaprika.com/v1/';
+ const [list,global]=await Promise.all([get(base+'tickers?quotes=USD,EUR').then(r=>r.json()),get(base+'global').then(r=>r.json())]);
+ const fresh=t=>Number.isFinite(t)&&Date.now()-t<3600000&&t<=Date.now()+60000;
+ const positive=v=>Number.isFinite(v)&&v>0;
+ if(!Array.isArray(list))throw Error('Paprika schema');
+ const ranked=list.filter(a=>positive(a.quotes?.USD?.market_cap)).sort((a,b)=>b.quotes.USD.market_cap-a.quotes.USD.market_cap).slice(0,5);
+ if(ranked.length!==5||ranked.some(a=>!fresh(Date.parse(a.last_updated))||!positive(a.quotes?.USD?.price)))throw Error('Paprika ranking invalid');
+ const stamp=Number(global.last_updated)*1000;
+ const totalUSD=fresh(stamp)&&positive(global.market_cap_usd)?global.market_cap_usd:null;
+ const btc=ranked.find(a=>a.id==='btc-bitcoin'),ratio=positive(btc?.quotes?.EUR?.price)&&positive(btc?.quotes?.USD?.price)?btc.quotes.EUR.price/btc.quotes.USD.price:null;
+ const rows=unit=>ranked.map((a,i)=>{const q=a.quotes?.[unit];return {id:'cp-'+a.id+(unit==='USD'?'_usd':''),name:String(a.name).slice(0,32),symbol:String(a.symbol),unit,rank:i+1,price:positive(q?.price)?q.price:null,pct:Number.isFinite(q?.percent_change_24h)?q.percent_change_24h:null,marketCap:positive(q?.market_cap)?q.market_cap:null,source:'CoinPaprika',asOf:a.last_updated,period:'letzte 24 Std.',dec:q?.price<1?4:2};});
+ return {eur:rows('EUR'),usd:rows('USD'),total:{USD:totalUSD,EUR:totalUSD&&ratio?totalUSD*ratio:null,asOf:totalUSD?new Date(stamp).toISOString():null,convertedEUR:true},source:'CoinPaprika'};
+}
+async function cryptoMarketWithFallback(){try{return await cryptoMarket();}catch(e){return paprikaMarket();}}
+module.exports=async(req,res)=>{if(req.method!=='GET')return res.status(405).end();const r=await Promise.allSettled([crypto('EUR'),crypto('USD'),fx(),dax(),cryptoMarketWithFallback()]);const quotes=Object.assign({},...r.slice(0,4).filter(x=>x.status==='fulfilled').map(x=>x.value));const errors=r.flatMap((x,i)=>x.status==='rejected'?[['Kraken EUR','Kraken USD','EZB','DAX','Krypto-Markt'][i]]:[]);res.setHeader('Cache-Control',errors.length?'no-store':'public, s-maxage=300');return res.status(Object.keys(quotes).length?200:503).json({quotes,cryptoMarket:r[4].status==='fulfilled'?r[4].value:null,errors,fetchedAt:new Date().toISOString()});};
