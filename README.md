@@ -83,3 +83,9 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 
 ## v0.6.1
 - P200 right pane shows the complete round containing the most recent kickoff at or before now, across the available three leagues and DFB cup. It no longer clears at midnight. Future-only rounds cannot displace the most recent round; scheduled matches within the selected round remain visible. Large cup rounds are paginated (14 matches per subpage). Tests cover midnight, switching competition, and absent data. Coverage remains limited to connected competitions and available nearby rounds.
+
+## v0.6.2
+- P720: nine named commodity futures, not spot prices. Provider quote units shown in chart details; native 1T/1W/1J charts. Continuous front contracts can roll and contain discontinuities.
+- P705: seven international indices; missing European equity symbols added. German lists remain selections rather than certified index compositions.
+- P240/P250: Germany national fixtures and current Champions League round from OpenLigaDB community data; no claim of official or full coverage. P200 includes both when available.
+- Crypto top five and aggregate: CoinGecko primary, CoinPaprika fallback; fallback EUR total marked as converted. No simulated data. Existing UI retained. Provider access, freshness and rights remain limitations.
