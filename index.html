@@ -1820,7 +1820,7 @@ const PAGES = {
     const matches=cup.matchesCur||[];
     const left=[barRow("DFB-POKAL "+(cup.roundName||""),w),row(seg(" Quelle: OpenLigaDB (Community)","dim")),
     ...(matches.length?matches.slice(0,16).map(m=>renderMatchRow(m,w)): [row(seg(dataStatus.fetching?" Daten werden geladen ...":" Keine Pokaldaten verfügbar.","y"))]),
-    blankRow(),row(seg(" Offen = Ergebnis nicht bestätigt.","dim")),row(seg(" Abruf: "+(dataStatus.fetchedAt?new Date(dataStatus.fetchedAt).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):"—"),"dim"))];
+    blankRow(),row(seg(" Offen/Prüfen = nicht bestätigt.","dim")),row(seg(" Abruf: "+(dataStatus.fetchedAt?new Date(dataStatus.fetchedAt).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):"—"),"dim"))];
     const right=state.selectedMatchId&&MATCH_MAP.get(state.selectedMatchId)?renderMatchDetailsRight(state.selectedMatchId,w):[barRow("DFB-Pokal",w),blankRow(),row(seg(" Spiel für Details antippen.","w")),row(seg(" Ergebnisse mit DFB abgleichen:","y")),row('<a href="https://datencenter.dfb.de/competitions/33/seasons/current" target="_blank" rel="noopener noreferrer" style="color:#30f0ff"> Offizielles DFB-Datencenter ↗</a>')];
     return {left,right,tabL:"Pokalspiele",tabR:"Details",footer:[{label:"200 Sport",act:"go",val:200},{label:"210 Liga",act:"go",val:210},{label:"235 Pokal",act:"go",val:235},{label:"100 Start",act:"go",val:100}]};
   },
