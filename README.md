@@ -27,3 +27,8 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 - Pages 701, 711, 715–718 open the actual TradingView/Xetra quote list directly on mobile, with an in-page symbol selector and pagination; historical provider chart available by selecting a symbol. TradingView's free embedded Xetra feed is documented as end-of-day, not guaranteed delayed intraday: https://www.tradingview.com/widget-docs/markets/europe/.
 - Optional `/api/german?symbol=DAX&range=1J` adapter for Leeway. Native history chart is displayed only when valid points are received. Requires `LEEWAY_API_TOKEN` (server-side secret) and `LEEWAY_DISPLAY_ALLOWED=1` after confirming the provider's plan and redistribution/display permission for the intended audience. Do not enable on the public preview with an account that permits personal-only display. No provider credentials are included. Live schema and coverage require validation after authorization; no synthetic fallback. 
 - Docs: https://leeway.tech/data-api ; https://leeway.tech/data-api/indizes .
+
+## v0.4.1
+- Removed all embedded TradingView widgets; restored native teletext quote rows and block charts.
+- DAX daily-close data candidate: FearGreedChart API (underlying Yahoo Finance ^GDAXI), attribution https://dax.feargreedchart.com/api-docs. Requires date freshness, matching latest history and percentage validation; unavailable on failure. No intraday series provided by this endpoint. This is not a direct exchange feed.
+- Optional licensed `/api/german` still requires provider configuration and validation. Missing quotes are indicated explicitly; never simulated. Live data coverage is incomplete.
