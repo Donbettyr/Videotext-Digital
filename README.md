@@ -62,3 +62,6 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 ## v0.5.4
 - All remote layouts: up/down move a visible cursor, OK activates selected item; horizontal swipes still change pages. Physical keyboard arrows and Enter supported. Portrait navigation returns to the list from details and retains the list position. Direct touch remains available.
 - Shorter portrait Fastext sizing prevents most label truncation. JavaScript syntax and cursor movement smoke tested; browser/device E2E pending.
+
+## v0.5.5
+- Matchday lists on P201/P210/P220/P230 and cup P235: vertical discrete selection rail beside matches, preview highlight during drag, commit details on release; cancellation does not open a new match. Existing direct tapping and remote navigation remain. Portrait opens the details tab on commit. Table/scorer buttons below league matches; no simulated cup table. Pointer coordinate mapping and release-only selection smoke tested with simulated rows. Browser touch test pending.
