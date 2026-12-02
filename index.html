@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Michatext Videotext v0.6.3</title>
+<title>Michatext Videotext v0.6.4</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -483,6 +483,9 @@
   .generic-picker-pane .drag-highlight {background:#17365a!important;box-shadow:inset 0 0 0 1px var(--y);}
   .drag-highlight {color:var(--y);}
   #tv-foot .fx {touch-action:manipulation;}
+  .chart-browse {float:right;padding-right:1ch;}
+  .chart-browse .tap,.chart-browse .dim {display:inline-block;text-align:center;min-width:3ch;}
+  .chart-browse .tap {outline:1px solid #444;}
   .generic-picker-pane .generic-slider {position:absolute;right:0;width:max(36px,4ch);z-index:2;}
   .generic-slider::after {display:none;}
   .generic-slider .picker-tick {position:absolute;left:calc(50% - 5px);width:10px;height:1px;background:#454650;pointer-events:none;}
@@ -584,7 +587,7 @@
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.6.3</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.6.4</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -2018,7 +2021,7 @@ function michatextLogo(compact=false){
  const glyphs={M:["10001","11011","10101","10101","10001","10001","10001"],I:["11111","00100","00100","00100","00100","00100","11111"],C:["01111","10000","10000","10000","10000","10000","01111"],H:["10001","10001","10001","11111","10001","10001","10001"],A:["01110","10001","10001","11111","10001","10001","10001"],T:["11111","00100","00100","00100","00100","00100","00100"],E:["11111","10000","10000","11110","10000","10000","11111"],X:["10001","10001","01010","00100","01010","10001","10001"]};
  const word=(str,x,y,color)=>{let p="";[...str].forEach((ch,i)=>glyphs[ch].forEach((line,j)=>[...line].forEach((bit,k)=>{if(bit==="1")p+="M"+(x+i*6+k)+" "+(y+j)+"h1v1h-1z";})));return '<path d="'+p+'" fill="'+color+'"/>';};
  const art=compact?'<svg viewBox="0 0 58 11" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",1,1,"#30f0ff")+word("TEXT",32,1,"#ffee32")+'<path d="M1 10h14" stroke="#ff3333"/><path d="M15 10h14" stroke="#32ff5a"/><path d="M29 10h14" stroke="#ffee32"/><path d="M43 10h14" stroke="#2244ff"/></svg>':'<svg viewBox="0 0 33 23" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",2,1,"#30f0ff")+word("TEXT",5,11,"#ffee32")+'<path d="M2 21h7" stroke="#ff3333" stroke-width="2"/><path d="M9 21h7" stroke="#32ff5a" stroke-width="2"/><path d="M16 21h7" stroke="#ffee32" stroke-width="2"/><path d="M23 21h8" stroke="#2244ff" stroke-width="2"/></svg>';
- return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.6.3 · Testversion</div></div>';
+ return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.6.4 · Testversion</div></div>';
 }
 const GENERIC_PICKER_ITEMS=".l[data-go],.l[data-market],.l[data-asset],.l[data-jump-match],.l[data-jump-asset],.l[data-act='market-next']";
 function genericPickerRows(pane){return [...pane.querySelectorAll(GENERIC_PICKER_ITEMS)].filter(el=>el.offsetHeight>0);}
@@ -2058,7 +2061,7 @@ function render() {
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
   const demoPage = false;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.6.3";
+  const sourceTag = demoPage ? " DEMO" : " v0.6.4";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -2104,7 +2107,7 @@ function render() {
     bodyEl.classList.toggle("single",mobile);
     if(mobile){
       const categories=[[200,"Sport & Fußball"],[700,"Börse & Finanzen"],[710,"Kryptowährungen"],[720,"Rohstoffe"],[101,"Aktuelles im Überblick"],[800,"Info & Seitenverzeichnis"]];
-      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w-6)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.6.3 · Testversion","dim"))+'</div>';
+      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w-6)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.6.4 · Testversion","dim"))+'</div>';
     }else{
       bodyEl.innerHTML='<div class="pane">'+padLines(spec.left)+'</div><div class="pane-sep"></div><div class="pane">'+michatextLogo(false)+'</div>';
     }
@@ -2255,8 +2258,8 @@ function footerItem(item,cls){
 }
 function syncHistoryButtons(){
  for(const [act,enabled] of [["history-back",detailOpen()||backViews.length>0],["history-forward",forwardViews.length>0]])document.querySelectorAll('button[data-act="'+act+'"]').forEach(el=>{el.disabled=!enabled;});
- const red=detailOpen()?{label:pageLabel(state.page),act:"history-list",title:"Zurück zur Liste"}:forwardViews.length?{label:pageLabel(forwardViews.at(-1).page),act:"history-forward",title:"Nächste zuvor besuchte Seite"}:{label:"",act:"empty"};
- const blue=backViews.length?{label:pageLabel(backViews.at(-1).page),act:"history-page-back",title:"Vorherige besuchte Seite"}:{label:"100 Start",act:"go",val:100};
+ const red=detailOpen()?{label:"‹ Liste",act:"history-list",title:"Zurück zur Liste"}:{label:"",act:"empty"};
+ const blue=backViews.length?{label:"‹ "+pageLabel(backViews.at(-1).page),act:"history-page-back",title:"Vorherige besuchte Seite"}:{label:"100 Start",act:"go",val:100};
  if(footEl.children.length===4){footEl.children[0].outerHTML=footerItem(red,"fr");footEl.children[3].outerHTML=footerItem(blue,"fb");}
 }
 function navigationAction(fn){
@@ -2328,16 +2331,10 @@ function shiftChart(dir){
 }
 function contextMiddle(spec){
  const empty={label:"",act:"empty"};
- if(detailOpen()&&isNativeMarketPage()){
-  const group=widgetGroups[state.page],symbol=state.marketSymbol||group[0]?.[0];
-  return [adjacentIndex(group,symbol,1)>=0?{label:"▼ Nächster",act:"chart-next"}:empty,adjacentIndex(group,symbol,-1)>=0?{label:"▲ Vorher",act:"chart-prev"}:empty];
- }
  const slider=currentPicker();
- if(slider&&pickerItems(slider).length){
-  const yellow=leagueForPage()?{label:"Tabelle",act:"sport-table"}:isNativeMarketPage()&&(widgetGroups[state.page]||[]).length>13?{label:"Weitere",act:"market-next"}:empty;
-  return [{label:"Auswählen",act:"picker-confirm"},yellow];
- }
- return spec.footer.filter(i=>i.act!=="range").slice(0,2).concat([empty,empty]).slice(0,2);
+ // Only the single-pane list needs explicit confirmation.
+ const green=state.mode==="portrait"&&slider&&pickerItems(slider).length?{label:"Öffnen",act:"picker-confirm"}:empty;
+ return [green,empty];
 }
 let matchDrag=null;
 const REMOTE_ITEMS="[data-go],[data-match],[data-jump-match],[data-market],[data-asset],[data-jump-asset],[data-range],[data-act]";
@@ -2403,7 +2400,7 @@ function sliderIndex(slider,y){
  rows.forEach((el,i)=>{const r=el.getBoundingClientRect(),d=Math.abs(y-(r.top+r.bottom)/2);if(d<=dist){dist=d;best=i;}});
  return best;
 }
-function commitMatchPicker(slider,index){markPicker(slider,index);syncHistoryButtons();}
+function commitMatchPicker(slider,index){const selected=markPicker(slider,index);if(selected&&state.mode!=="portrait"){navigationAction(()=>handleNavigationClick(selected));}else syncHistoryButtons();}
 bodyEl.addEventListener("pointerdown",e=>{
  const slider=e.target.closest(".match-slider");if(!slider||!e.isPrimary||e.button!==0)return;
  e.preventDefault();e.stopPropagation();
@@ -2439,7 +2436,7 @@ document.addEventListener("click", e => {
   if(el.dataset.act==="picker-confirm"){confirmPicker();return;}
   if(el.dataset.act==="chart-next"){shiftChart(1);return;}
   if(el.dataset.act==="chart-prev"){shiftChart(-1);return;}
-  const slider=currentPicker();if(slider&&bodyEl.contains(el)){const index=pickerItems(slider).indexOf(el);if(index>=0){markPicker(slider,index);return;}}
+  const slider=currentPicker();if(slider&&bodyEl.contains(el)){const index=pickerItems(slider).indexOf(el);if(index>=0){markPicker(slider,index);navigationAction(()=>handleNavigationClick(el));return;}}
   if(el.dataset.act==="history-list"){returnToList();return;}
   if(el.dataset.act==="history-page-back"){travelHistory(-1,true);return;}
   if(el.dataset.act==="history-back"){travelHistory(-1);return;}
@@ -2449,7 +2446,7 @@ document.addEventListener("click", e => {
 function handleNavigationClick(el){
   if(bodyEl.contains(el)){const item=remoteItems().find(i=>i.el===el);if(item){state.cursorKey=item.key;if(state.mode==="portrait"&&state.portraitSide==="left")state.cursorListKey=item.key;restoreRemoteCursor();}}
 
-  if (el.dataset.market) {state.marketSymbol=el.dataset.market;state.chartRange="1T";if(state.mode==="portrait")state.portraitSide="right";render(); loadNativeHistory();} else if (el.dataset.go) {
+  if (el.dataset.market) {state.marketSymbol=el.dataset.market;if(state.mode==="portrait")state.portraitSide="right";render(); loadNativeHistory();} else if (el.dataset.go) {
     go(el.dataset.go);
   } else if (el.dataset.jumpMatch) {
     const m = MATCH_MAP.get(el.dataset.jumpMatch);if(!m)return;
@@ -2637,8 +2634,10 @@ function nativeChartRows(symbol,name,w){
  let points=cached?.points||[],source=cached?.source||a?.source||"",kind=cached?.kind||"daily-close";
  if(!points.length&&symbol==="XETR:DAX"&&range!=="1T"&&a?.historyPoints?.length){points=range==="1W"?a.historyPoints.slice(-5):a.historyPoints;source=a.source;kind="daily-close";}
  const tabs=["1T","1W","1J"].map(r=>'<span class="tap '+(range===r?'bg-y':'c')+'" data-range="'+r+'">[ '+r+' ]</span>').join("  ");
+ const group=widgetGroups[state.page]||[];
+ const chartNav=state.mode==="portrait"&&group.length>1?'<span class="chart-browse">'+(adjacentIndex(group,symbol,-1)>=0?'<span class="tap c" data-act="chart-prev" role="button" aria-label="Vorheriger Wert">▲</span>':'<span class="dim">▲</span>')+' '+(adjacentIndex(group,symbol,1)>=0?'<span class="tap c" data-act="chart-next" role="button" aria-label="Nächster Wert">▼</span>':'<span class="dim">▼</span>')+'</span>':"";
  const units={"FUT:GC":"USD/oz","FUT:SI":"USD/oz","FUT:PL":"USD/oz","FUT:BZ":"USD/Barrel","FUT:CL":"USD/Barrel","FUT:NG":"USD/MMBtu","FUT:HG":"USD/lb","FUT:KC":"US-Cent/lb","FUT:ZW":"US-Cent/bu"};const unit=units[symbol]||((symbol.startsWith("INDEX:")||["XETR:DAX","XETR:MDAX","XETR:TDXP","XETR:SDXP"].includes(symbol))?"Pkt.":(a?.currency||cached?.currency||""));
- const rows=[barRow(name+(symbol.startsWith("FUT:")?" (Future)":""),w),row(seg(" Kurs: "+(a?num(a.price,2):"—")+(unit?" "+unit:""),"c")+seg(a?" "+sgn(a.pct)+"%":"",!a?"dim":a.pct>=0?"g":"r")),row(seg(" Stand: "+(a?.asOf?(a.asOf.includes("T")?new Date(a.asOf).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):a.asOf):"—"),"dim")),row(seg(" ")+tabs),sepRow(w)];
+ const rows=[barRow(name+(symbol.startsWith("FUT:")?" (Future)":""),w),row(seg(" Kurs: "+(a?num(a.price,2):"—")+(unit?" "+unit:""),"c")+seg(a?" "+sgn(a.pct)+"%":"",!a?"dim":a.pct>=0?"g":"r")),row(seg(" Stand: "+(a?.asOf?(a.asOf.includes("T")?new Date(a.asOf).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):a.asOf):"—"),"dim")),row(seg(" ")+tabs+chartNav),sepRow(w)];
  if(points.length<2){rows.push(blankRow(),row(seg(nativePending.has(key)?" Kursdaten werden geladen ...":range==="1T"?" Keine echten Intraday-Daten.":" Historie nicht verfügbar.","y")),row(seg(" Es werden keine Werte erfunden.","dim")));return rows;}
  const values=points.map(p=>p.price),lo=Math.min(...values),hi=Math.max(...values);
  // Full-width plot: original observations at distinct x positions; no fabricated data.
