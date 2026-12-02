@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TEXT+ Videotext v0.4.2</title>
+<title>TEXT+ Videotext v0.4.3</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -524,7 +524,7 @@
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>TEXT+</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.4.2</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>TEXT+</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.4.3</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -1075,7 +1075,7 @@ for (const k of ["bl1", "bl2", "bl3"]) {
 }
 SAMPLE.sport.dfb={name:"DFB-Pokal",roundName:"",matchesCur:[],matchesNext:[]};
 SAMPLE.sportNews = ["Nachrichten noch nicht angebunden."];
-const financeStatus={fetching:false,errors:[],loaded:false};
+const financeStatus={fetching:false,errors:[],loaded:false,cryptoMarket:null};
 for(const list of Object.values(SAMPLE.markets)) if(Array.isArray(list)) for(const a of list) if(a&&a.id){a.price=null;a.pct=null;a.w52=null;}
 SAMPLE.markets.rates=[["Zinsen","—","—"]];
 const MATCH_MAP = new Map();
@@ -1566,6 +1566,17 @@ function legacyAssetChartRight(assetId, w) {
   ];
 }
 
+function cryptoTopPage(unit,w){
+ const data=financeStatus.cryptoMarket, list=data?.[unit.toLowerCase()]||[],target=unit==="EUR"?712:710;
+ const total=data?.total?.[unit],cap=n=>Number.isFinite(n)?(n>=1e12?num(n/1e12,2)+" Bio.":num(n/1e9,2)+" Mrd.")+" "+unit:"—";
+ const left=[barRow("Krypto Top 5 ("+unit+")",w),row(seg(" Nach Marktkapitalisierung","dim")),row(seg(" "+pad("Rang / Name",w-22)+padL("Kurs",12)+padL("24h %",9),"y")),
+ ...list.map((a,i)=>row(seg((i+1)+" "+pad(a.name,w-23),"w")+seg(padL(fmtPrice(a),12),"c")+seg(padL(Number.isFinite(a.pct)?sgn(a.pct)+"%":"—",9),!Number.isFinite(a.pct)?"dim":a.pct>=0?"g":"r"),'data-asset="'+a.id+'"',"tap")),
+ ...(!list.length?[row(seg(financeStatus.fetching?" Marktdaten werden geladen ...":" Rangliste derzeit nicht verfügbar.","y"))]:[]),
+ blankRow(),barRow("GESAMTER KRYPTOMARKT",w),row(seg(" "+cap(total),"c")),row(seg(" Stand: "+(data?.total?.asOf?new Date(data.total.asOf).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):"—"),"dim")),row('<a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" class="c"> Data provided by CoinGecko ↗</a>'),blankRow(),menuRow(target,unit==="EUR"?"US-Dollar-Kurse":"Euro-Kurse",w)];
+ const active=list.find(a=>a.id===state.selectedAssetId)||list[0];
+ const right=active?[barRow(active.name+" ("+unit+")",w),blankRow(),row(seg(" Kurs: "+fmtPrice(active),"c")),row(seg(" 24h: "+(Number.isFinite(active.pct)?sgn(active.pct)+"%":"—"),!Number.isFinite(active.pct)?"dim":active.pct>=0?"g":"r")),row(seg(" Marktkap.: "+cap(active.marketCap),"y")),row(seg(" Rang: "+active.rank,"w")),row(seg(" Stand: "+(active.asOf?new Date(active.asOf).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):"—"),"dim")),row('<a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" class="c"> Data provided by CoinGecko ↗</a>')]:[barRow("Marktdaten",w),row(seg(" Noch keine bestätigten Daten.","dim"))];
+ return {left,right,tabL:"Top 5",tabR:"Details",footer:[{label:"710 EUR",act:"go",val:710},{label:"712 USD",act:"go",val:712},{label:"720 Rohstoffe",act:"go",val:720},{label:"700 Börse",act:"go",val:700}]};
+}
 function renderAssetListPage(title, list, w) {
   if (!state.selectedAssetId || !list.some(a => a.id === state.selectedAssetId)) {
     state.selectedAssetId = list[0].id;
@@ -1689,8 +1700,8 @@ const PAGES = {
       ...SAMPLE.sport.bl3.matchesCur.filter(m => m.live)
     ];
     const quickMarkets = [
-      { a: ASSET_MAP.get("dax"), p: 711 },
-      { a: ASSET_MAP.get("ndx"), p: 703 },
+      { a: Object.assign({...ASSET_MAP.get("dax")},nativeQuote("XETR:DAX")||{}), p: 711 },
+      { a: Object.assign({...ASSET_MAP.get("ndx")},nativeQuote("INDEX:NDX")||{}), p: 703 },
       { a: ASSET_MAP.get("eurusd"), p: 700 },
       { a: ASSET_MAP.get("btc"), p: 710 },
       { a: ASSET_MAP.get("gold"), p: 720 }
@@ -1925,8 +1936,8 @@ const PAGES = {
   701: w => marketPage("DAX-Aktien", w),
   702: w => marketPage("Europa", w),
   703: w => marketPage("US-Tech", w),
-  710: w => renderAssetListPage("Krypto in EUR", SAMPLE.markets.crypto, w),
-  712: w => renderAssetListPage("Krypto in USD", SAMPLE.markets.cryptoUsd, w),
+  710: w => cryptoTopPage("EUR",w),
+  712: w => cryptoTopPage("USD",w),
   711: w => marketPage("Deutsche Indizes",w),
   715: w => marketPage("Deutsche Aktien (Auswahl)",w),
   716: w => marketPage("MDAX-nahe Auswahl",w),
@@ -2062,7 +2073,7 @@ function render() {
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
   const demoPage = state.page === 240 || state.page === 250;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.4.2";
+  const sourceTag = demoPage ? " DEMO" : " v0.4.3";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -2196,7 +2207,7 @@ function go(p) {
   if (state.page === 700) state.selectedAssetId = null;
   closeOverlay();
   render();
-  loadNativeHistory();
+  loadMarketQuotes();loadNativeHistory();
 }
 
 function step(dir) {
@@ -2223,7 +2234,7 @@ function reloadSim() {
     void el.offsetWidth;
     el.classList.add("spinning");
   });
-  refreshFootball(); refreshFinance();loadNativeHistory(true);
+  refreshFootball(); refreshFinance();loadMarketQuotes(true);loadNativeHistory(true);
 }
 
 document.addEventListener("click", e => {
@@ -2248,7 +2259,7 @@ document.addEventListener("click", e => {
   } else if (el.dataset.jumpAsset) {
     go(Number(el.dataset.jumpPage) || 701);
     state.selectedAssetId = el.dataset.jumpAsset;
-    if(el.dataset.jumpAsset==="dax")state.marketSymbol="XETR:DAX";
+    if(el.dataset.jumpAsset==="dax")state.marketSymbol="XETR:DAX";if(el.dataset.jumpAsset==="ndx")state.marketSymbol="INDEX:NDX";
     if (state.mode === "portrait") state.portraitSide = "right";
     render();
   } else if (el.dataset.asset) {
@@ -2267,7 +2278,7 @@ document.addEventListener("click", e => {
     switch (el.dataset.act) {
       case "clear": clearDigit(); break;
       case "reload": reloadSim(); break;
-      case "market-next": state.marketOffset=(state.marketOffset||0)+13; if(state.marketOffset>=(widgetGroups[state.page]||[]).length)state.marketOffset=0;render();break;
+      case "market-next": state.marketOffset=(state.marketOffset||0)+13; if(state.marketOffset>=(widgetGroups[state.page]||[]).length)state.marketOffset=0;render();loadMarketQuotes();break;
       case "market-list": state.marketSymbol=null; if(state.mode==="portrait")state.portraitSide="right";render();break;
       case "fullscreen": toggleFullscreen(); break;
       case "sport-table":
@@ -2378,7 +2389,7 @@ const widgetGroups={
   700:[["XETR:DAX","DAX (Xetra)"],["FOREXCOM:SPXUSD","S&P 500 (CFD)"],["FOREXCOM:NSXUSD","US 100 (CFD)"],["FOREXCOM:DJI","Dow Jones"],["INDEX:NKY","Nikkei 225"],["FOREXCOM:UKXGBP","FTSE 100"]],
   701:[["XETR:RHM","Rheinmetall"],["XETR:ENR","Siemens Energy"],["XETR:DBK","Deutsche Bank"],["XETR:SAP","SAP"],["XETR:DTE","Telekom"],["XETR:ALV","Allianz"],["XETR:BAS","BASF"],["XETR:BMW","BMW"],["XETR:SIE","Siemens"],["XETR:ADS","Adidas"],["XETR:MBG","Mercedes-Benz"],["XETR:VOW3","VW Vz"],["XETR:AIR","Airbus"]],
   702:[["EURONEXT:ASML","ASML"],["EURONEXT:MC","LVMH"],["OMXCOP:NOVO_B","Novo Nordisk (DKK)"],["XETR:LHA","Lufthansa"],["XETR:TKA","Thyssenkrupp"],["XETR:NEM","Nemetschek"],["SIX:NESN","Nestlé"],["EURONEXT:TTE","TotalEnergies"],["EURONEXT:SAN","Sanofi"],["XETR:PUM","Puma"]],
-  703:[["NASDAQ:NVDA","NVIDIA"],["NASDAQ:AAPL","Apple"],["NASDAQ:MSFT","Microsoft"],["NASDAQ:GOOGL","Alphabet"],["NASDAQ:AMZN","Amazon"],["NASDAQ:META","Meta"],["NASDAQ:TSLA","Tesla"],["NASDAQ:AVGO","Broadcom"],["NASDAQ:AMD","AMD"],["NASDAQ:NFLX","Netflix"]],
+  703:[["INDEX:NDX","Nasdaq 100"],["NASDAQ:NVDA","NVIDIA"],["NASDAQ:AAPL","Apple"],["NASDAQ:MSFT","Microsoft"],["NASDAQ:GOOGL","Alphabet"],["NASDAQ:AMZN","Amazon"],["NASDAQ:META","Meta"],["NASDAQ:TSLA","Tesla"],["NASDAQ:AVGO","Broadcom"],["NASDAQ:AMD","AMD"],["NASDAQ:NFLX","Netflix"]],
   720:[["OANDA:XAUUSD","Gold (Spot)"],["OANDA:XAGUSD","Silber (Spot)"],["OANDA:XPTUSD","Platin (Spot)"],["TVC:UKOIL","Brent"],["TVC:USOIL","WTI"],["NYMEX:NG1!","Erdgas Futures"],["COMEX:HG1!","Kupfer Futures"],["ICEUS:KC1!","Kaffee Futures"],["CBOT:ZW1!","Weizen Futures"]]
 };
 widgetGroups[711]=[["XETR:DAX","DAX"],["XETR:MDAX","MDAX"],["XETR:TDXP","TecDAX"],["XETR:SDXP","SDAX"]];
@@ -2388,10 +2399,11 @@ widgetGroups[701]=widgetGroups[715];
 widgetGroups[716]=[["XETR:MDAX","MDAX"],["XETR:P911","Porsche AG Vz"],["XETR:TLX","Talanx"],["XETR:8TRA","Traton"],["XETR:KBX","Knorr-Bremse"],["XETR:DWS","DWS"],["XETR:SRT3","Sartorius Vz"],["XETR:DHER","Delivery Hero"],["XETR:HAG","Hensoldt"],["XETR:LHA","Lufthansa"],["XETR:NDX1","Nordex"]];
 widgetGroups[717]=[["XETR:TDXP","TecDAX"],["XETR:IFX","Infineon"],["XETR:SAP","SAP"],["XETR:DTE","Telekom"],["XETR:NEM","Nemetschek"],["XETR:SRT3","Sartorius Vz"],["XETR:NDX1","Nordex"]];
 widgetGroups[718]=[["XETR:SDXP","SDAX"],["XETR:KWS","KWS Saat"],["XETR:WAF","Siltronic"],["XETR:VBK","Verbio"],["XETR:SFQ","SAF-Holland"],["XETR:SZU","Südzucker"]];
-const nativeHistory=new Map();const nativePending=new Set();let nativeProviderDisabled=false;
+const marketQuotes=new Map();const quotePending=new Set();const nativeHistory=new Map();const nativePending=new Set();let nativeProviderDisabled=false;
 function nativeQuote(symbol){
+ const q=marketQuotes.get(symbol);if(q&&Date.now()-q.loaded<3600000)return q;
  if(symbol==="XETR:DAX"){const a=ASSET_MAP.get("dax");if(Number.isFinite(a?.price))return a;}
- const d=nativeHistory.get(symbol+":1J");if(d?.points?.length>1){const last=d.points.at(-1),prev=d.points.at(-2);return {price:last.price,pct:(last.price/prev.price-1)*100,asOf:d.asOf,source:d.source,period:"Schlusskurs"};}
+ const d=nativeHistory.get(symbol+":1J");if(d?.points?.length>1&&Date.now()-d.loaded<3600000){const last=d.points.at(-1),prev=d.points.at(-2);return {price:last.price,pct:(last.price/prev.price-1)*100,asOf:d.asOf,source:d.source,period:"Schlusskurs"};}
  return null;
 }
 function nativeMarketRow(symbol,name,w,attrs){
@@ -2399,11 +2411,11 @@ function nativeMarketRow(symbol,name,w,attrs){
  return row(seg(sel?"▸":" ",sel?"y":"w")+seg(pad(name,w-22),sel?"y":"w")+seg(padL(a?num(a.price,2):"—",12),"c")+seg(padL(a?sgn(a.pct)+"%":"—",9),!a?"dim":a.pct>=0?"g":"r"),attrs||'data-market="'+symbol+'"',"tap");
 }
 function nativeChartRows(symbol,name,w){
- const range=state.chartRange||"1T",key=symbol+":"+range,a=nativeQuote(symbol),cached=nativeHistory.get(key);
+ const range=state.chartRange||"1T",key=symbol+":"+range,a=nativeQuote(symbol),cached=(()=>{const d=nativeHistory.get(key);return d&&Date.now()-d.loaded<3600000?d:null;})();
  let points=cached?.points||[],source=cached?.source||a?.source||"",kind=cached?.kind||"daily-close";
  if(!points.length&&symbol==="XETR:DAX"&&range!=="1T"&&a?.historyPoints?.length){points=range==="1W"?a.historyPoints.slice(-5):a.historyPoints;source=a.source;kind="daily-close";}
  const tabs=["1T","1W","1J"].map(r=>'<span class="tap '+(range===r?'bg-y':'c')+'" data-range="'+r+'">[ '+r+' ]</span>').join("  ");
- const rows=[barRow(name,w),row(seg(" Kurs: "+(a?num(a.price,2):"—"),"c")+seg(a?" "+sgn(a.pct)+"%":"",!a?"dim":a.pct>=0?"g":"r")),row(seg(" Stand: "+(a?.asOf?.slice(0,10)||"—")+" "+(a?.period||""),"dim")),row(seg(" ")+tabs),sepRow(w)];
+ const rows=[barRow(name,w),row(seg(" Kurs: "+(a?num(a.price,2):"—"),"c")+seg(a?" "+sgn(a.pct)+"%":"",!a?"dim":a.pct>=0?"g":"r")),row(seg(" Stand: "+(a?.asOf?(a.asOf.includes("T")?new Date(a.asOf).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):a.asOf):"—"),"dim")),row(seg(" ")+tabs),sepRow(w)];
  if(points.length<2){rows.push(blankRow(),row(seg(nativePending.has(key)?" Kursdaten werden geladen ...":range==="1T"?" Keine echten Intraday-Daten.":" Historie nicht verfügbar.","y")),row(seg(" Es werden keine Werte erfunden.","dim")));return rows;}
  const values=points.map(p=>p.price);const lo=Math.min(...values),hi=Math.max(...values),height=10,width=Math.max(15,w-11);
  // Each visible column represents a real observation, no random points.
@@ -2412,30 +2424,39 @@ function nativeChartRows(symbol,name,w){
  const levels=sampled.map(v=>Math.round((v-lo)/Math.max(0.000001,hi-lo)*(height-1)));
  for(let j=height-1;j>=0;j--){const label=j===height-1?num(hi,1):j===0?num(lo,1):"";rows.push(row(seg(padL(label,10),"dim")+seg("│","sep")+seg(levels.map(v=>v>=j?"█":" ").join(""),color)));}
  rows.push(row(seg(" ".repeat(10)+"└"+"─".repeat(sampled.length),"sep")),row(seg(" "+points[0].time.slice(0,10)+" – "+points.at(-1).time.slice(0,10),"dim")),row(seg(" "+(kind==="daily-close"?"Schlusskurse":"Intraday")+" · "+cut(source,w-16),"y")),row(seg(" Zeitraum: "+sgn((values.at(-1)/values[0]-1)*100)+"%","c")));
- if(symbol==="XETR:DAX"&&a?.sourceUrl)rows.push(row('<a href="https://dax.feargreedchart.com" target="_blank" rel="noopener noreferrer" class="c"> Quelle: FearGreedChart / Yahoo ↗</a>'));
+ if(symbol==="XETR:DAX"&&a?.sourceUrl&&!cached)rows.push(row('<a href="https://dax.feargreedchart.com" target="_blank" rel="noopener noreferrer" class="c"> Quelle: FearGreedChart / Yahoo ↗</a>'));
  return rows;
 }
 function marketPage(title,w){
  const group=widgetGroups[state.page]||[],offset=state.marketOffset||0,items=group.slice(offset,offset+13);
  const symbol=state.marketSymbol||group[0]?.[0],name=group.find(v=>v[0]===symbol)?.[1]||"Kursdaten";
- const left=[barRow(title,w),row(seg(" "+pad("Wert",w-22)+padL("Kurs",12)+padL("%",9),"y")),...items.map(([sym,n])=>nativeMarketRow(sym,n,w)),...(group.length>13?[row(seg(" Weitere "+(offset+1)+"–"+(offset+items.length)+"/"+group.length,"c"),'data-act="market-next"',"tap")]:[]),row(seg(" — = keine verifizierten Kurse","dim")),menuRow(711,"Indizes",w),menuRow(715,"Aktien",w),menuRow(716,"MDAX / 717 TecDAX / 718 SDAX",w)];
+ const left=[barRow(title,w),row(seg(" "+pad("Wert",w-22)+padL("Kurs",12)+padL("%",9),"y")),...items.map(([sym,n])=>nativeMarketRow(sym,n,w)),...(group.length>13?[row(seg(" Weitere "+(offset+1)+"–"+(offset+items.length)+"/"+group.length,"c"),'data-act="market-next"',"tap")]:[]),row(seg(" Yahoo Finance · Test / ggf. verzögert","dim")),row(seg(" — = keine verfügbaren Kurse","dim")),menuRow(711,"Indizes",w),menuRow(715,"Aktien",w),menuRow(716,"MDAX / 717 TecDAX / 718 SDAX",w)];
  return {left,right:nativeChartRows(symbol,name,w),tabL:"Kurse",tabR:"Chart",footer:[{label:"1T Tag",act:"range",val:"1T"},{label:"1W Woche",act:"range",val:"1W"},{label:"1J Jahr",act:"range",val:"1J"},{label:"700 Börse",act:"go",val:700}]};
 }
+function marketAllowed(sym){return /^(XETR:|NASDAQ:|INDEX:|EURONEXT:|OMXCOP:|SIX:)/.test(sym||"")&&!["INDEX:NKY","INDEX:DEU40"].includes(sym);}
+async function loadMarketQuotes(force=false){
+ if(location.protocol==="file:")return;
+ let symbols=state.page===100?["XETR:DAX","INDEX:NDX"]:state.page===700?widgetGroups[711].map(x=>x[0]):(widgetGroups[state.page]||[]).slice(state.marketOffset||0,(state.marketOffset||0)+13).map(x=>x[0]);
+ symbols=symbols.filter(sym=>marketAllowed(sym)&&!quotePending.has(sym)&&(force||!marketQuotes.has(sym)||Date.now()-marketQuotes.get(sym).loaded>600000));
+ if(!symbols.length)return;
+ symbols.forEach(sym=>quotePending.add(sym));
+ try{const res=await fetch("/api/market?range=Q&symbols="+encodeURIComponent(symbols.join(",")),{signal:AbortSignal.timeout(30000)});const d=await res.json();for(const sym of symbols){const q=d.quotes?.[sym];if(q?.symbol===sym&&Number.isFinite(q.price)&&Number.isFinite(q.pct)&&Number.isFinite(Date.parse(q.asOf)))marketQuotes.set(sym,{...q,loaded:Date.now(),period:"letzter Kurs"});else marketQuotes.delete(sym);}}
+ catch(e){symbols.forEach(sym=>marketQuotes.delete(sym));}finally{symbols.forEach(sym=>quotePending.delete(sym));if(state.page===100||state.page>=700)render();}
+}
 async function loadNativeHistory(force=false){
- const group=widgetGroups[state.page];if(!group||state.page===700||nativeProviderDisabled||location.protocol==="file:")return;
- const symbol=state.marketSymbol||group[0]?.[0];if(!symbol?.startsWith("XETR:"))return;
+ const group=widgetGroups[state.page];if(!group||state.page===700||location.protocol==="file:")return;
+ const symbol=state.marketSymbol||group[0]?.[0];if(!marketAllowed(symbol))return;
  const range=state.chartRange||"1T",key=symbol+":"+range;
- if(symbol==="XETR:DAX"&&range!=="1T"&&nativeQuote(symbol)?.historyPoints?.length)return;
- if(nativePending.has(key)||(!force&&nativeHistory.has(key)))return;
+ if(nativePending.has(key)||(!force&&nativeHistory.has(key)&&Date.now()-nativeHistory.get(key).loaded<600000))return;
  nativePending.add(key);render();
- try{const response=await fetch("/api/german?symbol="+encodeURIComponent(symbol.split(":")[1])+"&range="+range,{signal:AbortSignal.timeout(12000)});if(!response.ok){const e=await response.json().catch(()=>({}));if(e.error==="provider_not_configured")nativeProviderDisabled=true;return;}const d=await response.json();if(d.symbol===symbol.split(":")[1]&&d.range===range&&Array.isArray(d.points)&&d.points.length>1&&d.points.every(p=>Number.isFinite(p.price)&&p.price>0&&Number.isFinite(Date.parse(p.time))))nativeHistory.set(key,d);}catch(e){}finally{nativePending.delete(key);if(widgetGroups[state.page])render();}
+ try{const res=await fetch("/api/market?range="+range+"&symbols="+encodeURIComponent(symbol),{signal:AbortSignal.timeout(12000)});const d=await res.json();const q=d.quotes?.[symbol];if(q?.symbol===symbol&&q.range===range&&Array.isArray(q.points)&&q.points.length>1&&q.points.every(p=>Number.isFinite(p.price)&&p.price>0&&Number.isFinite(Date.parse(p.time))))nativeHistory.set(key,{...q,loaded:Date.now()});else nativeHistory.delete(key);}catch(e){nativeHistory.delete(key);}finally{nativePending.delete(key);if(widgetGroups[state.page])render();}
 }
 async function refreshFinance(){
  if(financeStatus.fetching||location.protocol==="file:")return;financeStatus.fetching=true;
- try{const r=await fetch("/api/finance",{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error("Abruf");const d=await r.json();financeStatus.errors=d.errors||[];financeStatus.loaded=true;
+ try{const r=await fetch("/api/finance",{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error("Abruf");const d=await r.json();financeStatus.errors=d.errors||[];financeStatus.loaded=true;financeStatus.cryptoMarket=d.cryptoMarket||null;
  for(const k of ["fx","crypto","cryptoUsd","indices","daxStocks"])for(const a of SAMPLE.markets[k]){const q=d.quotes?.[a.id];Object.assign(a,{price:null,pct:null,source:null,asOf:null,period:null,history:null,historyPoints:null});if(q&&Number.isFinite(q.price))Object.assign(a,q);}
  buildLookups();
- }catch(e){financeStatus.errors=["Abruf"];for(const k of ["fx","crypto","cryptoUsd","indices","daxStocks"])for(const a of SAMPLE.markets[k])Object.assign(a,{price:null,pct:null,source:null,asOf:null,history:null,historyPoints:null});}
+ }catch(e){financeStatus.cryptoMarket=null;financeStatus.errors=["Abruf"];for(const k of ["fx","crypto","cryptoUsd","indices","daxStocks"])for(const a of SAMPLE.markets[k])Object.assign(a,{price:null,pct:null,source:null,asOf:null,history:null,historyPoints:null});}
  finally{financeStatus.fetching=false;if(state.page===100||state.page>=700)render();}
 }
 const launch=document.getElementById("launch-screen");
@@ -2449,8 +2470,8 @@ document.addEventListener("webkitfullscreenchange",handleResize);
 render();
 launch.hidden=inFullscreen()||matchMedia("(display-mode: standalone)").matches;
 if (location.protocol !== 'file:') {
-  refreshFootball(); refreshFinance();
-  setInterval(() => { if (!document.hidden) {refreshFootball();refreshFinance();} }, 300000);
+  refreshFootball(); refreshFinance();loadMarketQuotes();
+  setInterval(() => { if (!document.hidden) {refreshFootball();refreshFinance();loadMarketQuotes();loadNativeHistory();} }, 300000);
 }
 </script>
 </body>
