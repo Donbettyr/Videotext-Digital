@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Michatext Videotext v0.5.2</title>
+<title>Michatext Videotext v0.5.3</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -538,7 +538,7 @@
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.5.2</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.5.3</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -1085,7 +1085,7 @@ const SAMPLE = {
 const dataStatus = { fetching: false, fetchedAt: null, loaded: new Set(), error: false };
 for (const k of ["bl1", "bl2", "bl3"]) {
   const l = SAMPLE.sport[k];
-  Object.assign(l, {roundCur: "–", roundNext: "–", matchesCur: [], matchesNext: [], table: [], scorers: []});
+  Object.assign(l, {roundCur:null,roundPrev:null,roundNext:null,matchesCur:[],matchesPrev:[],matchesNext:[],table:[],scorers:[]});
 }
 SAMPLE.sport.dfb={name:"DFB-Pokal",roundName:"",matchesCur:[],matchesNext:[]};
 SAMPLE.sportNews = ["Nachrichten noch nicht angebunden."];
@@ -1093,6 +1093,7 @@ const financeStatus={fetching:false,errors:[],loaded:false,cryptoMarket:null};
 for(const list of Object.values(SAMPLE.markets)) if(Array.isArray(list)) for(const a of list) if(a&&a.id){a.price=null;a.pct=null;a.w52=null;}
 SAMPLE.markets.rates=[["Zinsen","—","—"]];
 const MATCH_MAP = new Map();
+const sportRoundCache=new Map(),sportRoundPending=new Set(),sportRoundErrors=new Set();
 const ASSET_MAP = new Map();
 
 SAMPLE.markets.cryptoUsd=SAMPLE.markets.crypto.map(a=>({...a,id:a.id+"_usd",unit:"USD",price:null,pct:null,source:null,asOf:null,period:null,history:null,historyPoints:null,w52:null}));
@@ -1100,12 +1101,12 @@ function buildLookups() {
   MATCH_MAP.clear();
   ["bl1", "bl2", "bl3"].forEach(k => {
     const l = SAMPLE.sport[k];
-    l.matchesCur.forEach(m => MATCH_MAP.set(m.id, { ...m, _league: k, _ligaName: l.name + ", " + l.roundCur + ". Sp." }));
-    l.matchesNext.forEach(m => MATCH_MAP.set(m.id, { ...m, _league: k, _ligaName: l.name + ", " + l.roundNext + ". Sp." }));
+    const add=(ms,n)=>(ms||[]).forEach(m=>MATCH_MAP.set(m.id,{...m,_league:k,_round:n,_ligaName:l.name+" · "+n+". Spieltag"}));
+    add(l.matchesPrev,l.roundPrev);add(l.matchesCur,l.roundCur);add(l.matchesNext,l.roundNext);
+    for(const entry of sportRoundCache.values())if(entry.league===k&&entry.season===l.season&&![l.roundPrev,l.roundCur,l.roundNext].includes(entry.round))add(entry.matches,entry.round);
   });
   SAMPLE.sport.dfb.matchesCur.forEach(m=>MATCH_MAP.set(m.id,{...m,_league:"dfb",_ligaName:"DFB-Pokal"}));
-  SAMPLE.sport.nat.matches.forEach(m => MATCH_MAP.set(m.id, { ...m, _league: "nat", _ligaName: "DFB-Nationalmannschaft" }));
-  SAMPLE.sport.events.matches.forEach(m => MATCH_MAP.set(m.id, { ...m, _league: "events", _ligaName: "Champions League" }));
+  // International demo data excluded.
 
   ASSET_MAP.clear();
   ["indices", "fx", "daxStocks", "euStocks", "usStocks", "crypto", "cryptoUsd", "commodities"].forEach(k => {
@@ -1227,19 +1228,19 @@ const state = {
 
   sportRight: "table",   // "table" | "match" | "scorers"
   selectedMatchId: null,
-  nextRound: false,
+  roundSelected: null,
 
   selectedAssetId: null,
   chartRange: "1T"       // "1T" | "1W" | "1J"
 };
 
-const MAIN_SEQ = [100, 101, 200, 201, 210, 220, 230, 235, 240, 250, 700, 701, 702, 703, 710, 711, 712, 715, 716, 717, 718, 720, 800];
+const MAIN_SEQ = [100, 101, 200, 210, 220, 230, 235, 240, 250, 700, 701, 702, 703, 710, 711, 712, 715, 716, 717, 718, 720, 800];
 
 const PAGE_TITLES = {
   100: "START",
   101: "AKTUELL",
   200: "SPORT ÜBERSICHT",
-  201: "SPIELSTÄNDE",
+  201: "BUNDESLIGA · SPIELTAG",
   210: "1. BUNDESLIGA",
   220: "2. BUNDESLIGA",
   230: "3. LIGA",
@@ -1277,13 +1278,13 @@ function menuRow(p, txt, w, tag = "") {
   );
 }
 
-function renderMatchRow(m, w, showDot = false) {
+function renderMatchRow(m, w, showDot = false, jump=false) {
   const active = state.sportRight === "match" && state.selectedMatchId === m.id;
   const wide = w >= 46;
   const teamW = wide ? 14 : 11;
   const stW = w - (1 + teamW + 5 + 1 + teamW + 1);
-  const hName = wide ? m.home : (m.homeS || m.home);
-  const aName = wide ? m.away : (m.awayS || m.away);
+  const hName = (m.home||"").length<=teamW?m.home:(m.homeS||m.home);
+  const aName = (m.away||"").length<=teamW?m.away:(m.awayS||m.away);
 
   const stCls = m.live ? "g" : (m.status === "Ende" ? "dim" : "y");
   const scCls = m.live ? "g" : "c";
@@ -1297,7 +1298,7 @@ function renderMatchRow(m, w, showDot = false) {
     seg(pad(aName, teamW), active ? "y" : "w") +
     seg(" ") +
     seg(padL(m.status, stW), stCls),
-    `data-match="${m.id}"`,
+    `data-${jump?"jump-match":"match"}="${m.id}"`,
     "tap" + (active ? " sel" : "")
   );
 }
@@ -1308,12 +1309,8 @@ function renderTableRight(leagueKey, w) {
   const is3 = leagueKey === "bl3";
   const rows = [];
 
-  if (is3) {
-    // 3. Liga: 1 Titelzeile + 1 Kopfzeile + 20 Vereine = exakt 22 Zeilen!
-    rows.push(barRow("3. Liga - Tabelle (Alle 20 Teams)", w));
-  } else {
-    rows.push(barRow(l.name + " - Tabelle", w));
-  }
+  rows.push(barRow(l.name+" - aktuelle Tabelle",w));
+  if(!l.table?.length)return [...rows,blankRow(),row(seg(dataStatus.fetching?" Tabelle wird geladen ...":" Tabelle nicht verfügbar.","y"))];
 
   if (wide) {
     // 47 Zeichen: " Pl Verein            Sp  Tore  Diff Pkt"
@@ -1404,7 +1401,7 @@ function renderMatchDetailsRight(matchId, w) {
   const m = MATCH_MAP.get(matchId);
   if (!m) return [barRow("Spieldetails", w), blankRow(), row(seg(" Kein Spiel ausgewählt.", "dim"))];
 
-  const btnTxt = "[× Tabelle]";
+  const btnTxt = m._league==="dfb"?"[Zurück]":"[Tabelle]";
   const headW = Math.max(10, w - btnTxt.length);
   const teamW = Math.floor((w - 16) / 2);
 
@@ -1414,19 +1411,15 @@ function renderMatchDetailsRight(matchId, w) {
       `<span class="tap bg-y" data-act="sport-table">${btnTxt}</span>`
     ),
     blankRow(),
-    row(
-      seg(" " + pad(m.homeS || m.home, teamW), "w") +
-      seg(padL(m.score, 5), m.live ? "g" : "c") +
-      seg(" " + pad(m.awayS || m.away, teamW), "w") +
-      seg(padL(m.status, w - 7 - teamW * 2), m.live ? "g" : "y")
-    ),
-    row(
-      seg(" " + pad(m.stadion || "", w - 16), "dim") +
-      seg(padL(m.ht ? "HZ " + m.ht : (m.zuschauer ? m.zuschauer + " Z." : ""), 15), "dim")
-    ),
+    row(seg(" "+cut(m.home||m.homeS,w-1),"w")),
+    row(seg(" "+cut(m.away||m.awayS,w-1),"w")),
+    row(seg(" Ergebnis: "+m.score,"c")+seg("  "+m.status,m.live?"g":"y")),
+    row(seg(" "+cut(m.stadion||"",w-1),"dim")),
+    ...(m.ht?[row(seg(" Halbzeit: "+m.ht,"dim"))]:[]),
     sepRow(w)
   ];
 
+  if(m.kickoff&&Date.parse(m.kickoff)>Date.now()){rows.push(row(seg(" Anstoß: "+new Date(m.kickoff).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}),"y")),row(seg(" Begegnung noch nicht begonnen.","dim")));return rows;}
   if (m.preview) {
     const p = m.preview;
     rows.push(
@@ -1634,54 +1627,58 @@ function renderAssetListPage(title, list, w) {
 /* ============================================================================
    6. SEITEN-DEFINITIONEN (P100 – P800)
    ============================================================================ */
-function buildLeaguePage(leagueKey, nextLeaguePage, nextLeagueLabel, w) {
-  const l = SAMPLE.sport[leagueKey];
-  const matches = state.nextRound ? l.matchesNext : l.matchesCur;
-  const rNum = state.nextRound ? l.roundNext : l.roundCur;
-
-  const roundStr = ` ${rNum}. Spieltag `;
-  const titleW = Math.max(8, w - roundStr.length - 6);
-  const left = [
-    row(
-      seg(pad(" " + l.name, titleW), "bb") +
-      `<span class="tap bg-y" data-act="toggle-round"> ◀ </span>` +
-      seg(roundStr, "bb") +
-      `<span class="tap bg-y" data-act="toggle-round"> ▶ </span>`
-    ),
-    blankRow(),
-    ...matches.map(m => renderMatchRow(m, w, true)),
-    ...(!matches.length ? [row(seg(dataStatus.fetching ? " Daten werden geladen ..." : " Keine Daten verfuegbar.", "y"))] : []),
-    blankRow(),
-    sepRow(w),
-    row(seg(" OpenLigaDB / ODbL 1.0", "dim")),
-    row(seg(dataStatus.fetchedAt ? " Abruf: " + new Date(dataStatus.fetchedAt).toLocaleString("de-DE") : " Noch kein Datenabruf", "dim")),
-    row(seg(dataStatus.error ? " Datenabruf teilweise fehlgeschlagen" : " Tipp auf Spiel = Tore", "dim")),
-    row(seg(" Tipp auf ◀ / ▶ = Nächster Spieltag", "dim"))
-  ];
-
-  let right, tabR;
-  if (state.sportRight === "match" && state.selectedMatchId) {
-    right = renderMatchDetailsRight(state.selectedMatchId, w);
-    tabR = "Spieldetails";
-  } else if (state.sportRight === "scorers") {
-    right = renderScorersRight(leagueKey, w);
-    tabR = "Torschützen";
-  } else {
-    right = renderTableRight(leagueKey, w);
-    tabR = "Tabelle";
-  }
-
-  return {
-    left, right, tabL: rNum + ". Spieltag", tabR,
-    footer: [
-      { label: (state.sportRight === "table" ? "• " : "") + "Tabelle", act: "sport-table" },
-      { label: (state.sportRight === "scorers" ? "• " : "") + "Torschützen", act: "sport-scorers" },
-      { label: state.nextRound ? "Akt. Sp." : "Nächst. Sp.", act: "toggle-round" },
-      { label: nextLeagueLabel, act: "go", val: nextLeaguePage }
-    ]
-  };
+function leagueForPage(p=state.page){return ({201:"bl1",210:"bl1",220:"bl2",230:"bl3"})[p]||null;}
+function activeRound(k){
+ const l=SAMPLE.sport[k];if(!Number.isInteger(l.roundCur))return null;
+ const max=k==="bl3"?38:34;
+ if(Number.isInteger(state.roundSelected)&&state.roundSelected>=1&&state.roundSelected<=max)return state.roundSelected;
+ if(l.matchesCur?.length&&l.matchesCur.every(m=>m.kickoff&&Date.parse(m.kickoff)>Date.now())&&l.matchesPrev?.length&&l.matchesPrev.some(m=>m.finished||m.kickoff&&Date.parse(m.kickoff)<=Date.now()))return l.roundPrev;
+ return l.roundCur;
 }
-
+function roundKey(k,n){return k+":"+SAMPLE.sport[k].season+":"+n;}
+function roundMatches(k,n){
+ const l=SAMPLE.sport[k];
+ if(n===l.roundCur&&Array.isArray(l.matchesCur))return l.matchesCur;
+ if(n===l.roundPrev&&Array.isArray(l.matchesPrev))return l.matchesPrev;
+ if(n===l.roundNext&&Array.isArray(l.matchesNext))return l.matchesNext;
+ return sportRoundCache.get(roundKey(k,n))?.matches||null;
+}
+async function loadSportRound(k,n,force=false){
+ const l=SAMPLE.sport[k];if(!Number.isInteger(n)||!Number.isInteger(l.season)||location.protocol==="file:")return;
+ const key=roundKey(k,n);
+ if((!force&&roundMatches(k,n)!==null)||sportRoundPending.has(key))return;
+ sportRoundPending.add(key);sportRoundErrors.delete(key);render();
+ try{const r=await fetch("/api/textplus?league="+k+"&season="+l.season+"&round="+n,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error("round");
+ const d=await r.json();if(d.league!==k||d.season!==l.season||d.round!==n||!Array.isArray(d.matches))throw Error("identity");
+ const field=n===l.roundCur?"matchesCur":n===l.roundPrev?"matchesPrev":n===l.roundNext?"matchesNext":null;
+ if(field)l[field]=d.matches;
+ sportRoundCache.set(key,{...d,loadedAt:Date.now()});if(sportRoundCache.size>100)sportRoundCache.delete(sportRoundCache.keys().next().value);buildLookups();
+ }catch(e){sportRoundErrors.add(key);}finally{sportRoundPending.delete(key);if(leagueForPage()===k&&activeRound(k)===n)render();}
+}
+function changeSportRound(dir){
+ const k=leagueForPage();if(!k)return;
+ const n=activeRound(k),max=k==="bl3"?38:34;if(!Number.isInteger(n)||n+dir<1||n+dir>max)return;
+ state.roundSelected=n+dir;state.selectedMatchId=null;state.sportRight="table";state.portraitSide="left";render();loadSportRound(k,n+dir);
+}
+function buildLeaguePage(k,w) {
+ const l=SAMPLE.sport[k],n=activeRound(k),max=k==="bl3"?38:34,matches=n===null?[]:roundMatches(k,n),key=roundKey(k,n);
+ const prev=Number.isInteger(n)&&n>1,next=Number.isInteger(n)&&n<max;
+ const control=(label,act,enabled)=>enabled?'<span class="tap c" data-act="'+act+'">'+esc(label)+'</span>':seg(label,"dim");
+ const heading=l.name+" · "+(n===null?"Spieltag":n+". Spieltag");
+ const left=[barRow(heading,w),row(seg(" ")+control("◀ Vorheriger","round-prev",prev)+seg(" ".repeat(Math.max(2,w-27)))+control("Nächster ▶","round-next",next)),sepRow(w),
+ ...(matches||[]).map(m=>renderMatchRow(m,w,true)),
+ ...(!matches?.length?[row(seg(dataStatus.fetching||sportRoundPending.has(key)?" Spieltag wird geladen ...":sportRoundErrors.has(key)?" Abruf fehlgeschlagen.":" Keine Begegnungen verfügbar.","y"))]:[]),
+ blankRow(),row(seg(" [Torschützenliste]","c"),'data-act="sport-scorers"',"tap"),
+ ...(state.page===201?[menuRow(220,"2. Bundesliga",w),menuRow(230,"3. Liga",w)]:[]),
+ row(seg(" Tabelle zeigt den aktuellen Stand.","dim")),
+ row(seg(dataStatus.error?" Datenabruf teilweise fehlgeschlagen":dataStatus.fetchedAt?" Abruf: "+new Date(dataStatus.fetchedAt).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):" Quelle: OpenLigaDB","dim"))];
+ let right,tabR;
+ if(state.sportRight==="match"&&state.selectedMatchId&&MATCH_MAP.has(state.selectedMatchId)){right=renderMatchDetailsRight(state.selectedMatchId,w);tabR="Spieldetails";}
+ else if(state.sportRight==="scorers"){right=renderScorersRight(k,w);tabR="Torschützen";}
+ else{right=renderTableRight(k,w);tabR="Tabelle";}
+ return {left,right,tabL:n===null?"Spieltag":n+". Spieltag",tabR,footer:[{label:"‹ Vorher",act:"round-prev"},{label:"Nächster ›",act:"round-next"},{label:"Tabelle",act:"sport-table"},{label:"200 Sport",act:"go",val:200}]};
+}
+function sportUnavailablePage(title,w){return {left:[barRow(title,w),blankRow(),row(seg(" Noch keine verlässliche Datenquelle.","y")),row(seg(" Keine simulierten Ergebnisse.","dim")),blankRow(),menuRow(200,"Sport Übersicht",w)],right:[barRow("Hinweis",w),blankRow(),row(seg(" Dieser Wettbewerb ist noch offen.","dim"))],tabL:"Wettbewerb",tabR:"Hinweis",footer:[{label:"200 Sport",act:"go",val:200},{label:"210 BL",act:"go",val:210},{label:"235 Pokal",act:"go",val:235},{label:"100 Start",act:"go",val:100}]};}
 const PAGES = {
   100: w => ({
     left:[blankRow(),row(seg(" KATEGORIEN","y")),blankRow(),sepRow(w),blankRow(),menuRow(200,"Sport & Fußball",w),blankRow(),menuRow(700,"Börse & Finanzen",w),blankRow(),menuRow(710,"Kryptowährungen",w),blankRow(),menuRow(720,"Rohstoffe",w),blankRow(),menuRow(101,"Aktuelles im Überblick",w),blankRow(),menuRow(800,"Info & Seitenverzeichnis",w),blankRow(),sepRow(w),row(seg(" Kategorie wählen oder Seite eingeben.","dim"))],
@@ -1693,7 +1690,6 @@ const PAGES = {
       blankRow(),
       row(seg(" SPORT & FUSSBALL", "c")),
       menuRow(200, "Sport Übersicht", w),
-      menuRow(201, "Spielstände (3 Ligen)", w, ""),
       menuRow(210, "1. Bundesliga (Spiele & Tabelle)", w),
       menuRow(220, "2. Bundesliga (Spiele & Tabelle)", w),
       menuRow(230, "3. Liga (Spiele & Tabelle)", w),
@@ -1759,7 +1755,7 @@ const PAGES = {
       left, right, tabL: "Hauptmenü", tabR: "Gerade wichtig",
       footer: [
         { label: "200 Sport", act: "go", val: 200 },
-        { label: "201 Live", act: "go", val: 201 },
+        { label: "210 BL", act: "go", val: 210 },
         { label: "700 Börse", act: "go", val: 700 },
         { label: "710 Krypto", act: "go", val: 710 }
       ]
@@ -1767,90 +1763,25 @@ const PAGES = {
   },
 
   200: w => {
-    const left = [
-      barRow("Sport Übersicht", w),
-      blankRow(),
-      menuRow(201, "Spielstände (3 Ligen)", w, ""),
-      blankRow(),
-      row(seg(" DEUTSCHER FUSSBALL", "y")),
-      menuRow(210, "1. Bundesliga (Spieltag & Tabelle)", w),
-      menuRow(220, "2. Bundesliga (Spieltag & Tabelle)", w),
-      menuRow(230, "3. Liga (Spieltag & Tabelle)", w),
-      sepRow(w),
-      row(seg(" INTERNATIONAL", "c")),
-      menuRow(235, "DFB-Pokal", w),
-      menuRow(240, "DFB-Nationalmannschaft", w),
-      menuRow(250, "Großereignisse & Champions League", w)
-    ];
-
-    const topGames = [...SAMPLE.sport.dfb.matchesCur.filter(m=>m.kickoff&&Math.abs(Date.parse(m.kickoff)-Date.now())<86400000).slice(0,4),
-      SAMPLE.sport.bl1.matchesCur[1], SAMPLE.sport.bl1.matchesCur[2],
-      SAMPLE.sport.bl2.matchesCur[0], SAMPLE.sport.bl3.matchesCur[0],
-      SAMPLE.sport.bl1.matchesCur[0]
-    ];
-    const right = [
-      barRow("Live-Konferenz & Kurzmeldungen", w),
-      blankRow(),
-      row(seg(" AKTUELLE TOP-SPIELE (Antippen)", "g")),
-      ...topGames.filter(Boolean).slice(0,8).map(m => {
-        const tw = w >= 46 ? 13 : 11;
-        return row(
-          seg(" " + pad(w >= 46 ? m.home : m.homeS, tw), "w") +
-          seg(padL(m.score, 5), m.live ? "g" : "c") + " " +
-          seg(pad(w >= 46 ? m.away : m.awayS, tw), "w") +
-          seg(padL(m.status, w - 7 - tw * 2), m.live ? "g" : "dim"),
-          `data-jump-match="${m.id}"`, "tap"
-        );
-      }),
-      blankRow(),
-      sepRow(w),
-      row(seg(" KURZMELDUNGEN", "y")),
-      ...SAMPLE.sportNews.map(n => row(seg(" • " + cut(n, w - 3), "w")))
-    ];
-    return {
-      left, right, tabL: "Sport-Menü", tabR: "Live-Konferenz",
-      footer: [
-        { label: "201 Live", act: "go", val: 201 },
-        { label: "210 1. Liga", act: "go", val: 210 },
-        { label: "220 2. Liga", act: "go", val: 220 },
-        { label: "230 3. Liga", act: "go", val: 230 }
-      ]
-    };
+    const left=[barRow("Sport · Fußball",w),blankRow(),row(seg(" BUNDESLIGEN","y")),menuRow(210,"1. Bundesliga",w),menuRow(220,"2. Bundesliga",w),menuRow(230,"3. Liga",w),blankRow(),row(seg(" NATIONAL","y")),menuRow(235,"DFB-Pokal",w),menuRow(240,"Nationalmannschaft",w),blankRow(),row(seg(" INTERNATIONAL","y")),menuRow(250,"Champions League & Turniere",w),blankRow(),sepRow(w),row(seg(" Spieltag und Tabelle je Wettbewerb.","dim")),menuRow(100,"Startseite",w)];
+    const fmt=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"});
+    const today=fmt.format(new Date());
+    const right=[barRow("Fußball heute",w),row(seg(" "+new Date().toLocaleDateString("de-DE",{timeZone:"Europe/Berlin",weekday:"long",day:"2-digit",month:"2-digit"}),"dim")),blankRow()];
+    let count=0;
+    for(const k of ["bl1","bl2","bl3","dfb"]){
+      const l=SAMPLE.sport[k],all=[...(l.matchesPrev||[]),...(l.matchesCur||[]),...(l.matchesNext||[])];
+      const ms=[...new Map(all.filter(m=>m.kickoff&&Number.isFinite(Date.parse(m.kickoff))&&fmt.format(new Date(m.kickoff))===today).map(m=>[m.id,m])).values()].sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
+      if(ms.length&&right.length<19){right.push(row(seg(" "+l.name,"y")));for(const m of ms){if(right.length>=19)break;right.push(renderMatchRow(m,w,true,true));count++;}}
+    }
+    if(!count)right.push(row(seg(dataStatus.fetching?" Begegnungen werden geladen ...":dataStatus.loaded.size?" Keine erfassten Spiele heute.":" Keine Daten verfügbar.","dim")));
+    right.push(blankRow(),row(seg(" Quelle: OpenLigaDB (Community)","dim")));
+    if(dataStatus.error)right.push(row(seg(" Datenabruf teilweise fehlgeschlagen.","y")));
+    return {left,right,tabL:"Wettbewerbe",tabR:"Heute",footer:[{label:"210 BL",act:"go",val:210},{label:"220 2. BL",act:"go",val:220},{label:"230 3.Liga",act:"go",val:230},{label:"235 Pokal",act:"go",val:235}]};
   },
-
-  201: w => {
-    const bl1 = SAMPLE.sport.bl1.matchesCur.slice(0, 4);
-    const bl2 = SAMPLE.sport.bl2.matchesCur.slice(0, 3);
-    const bl3 = SAMPLE.sport.bl3.matchesCur.slice(0, 3);
-    if (!MATCH_MAP.has(state.selectedMatchId)) state.selectedMatchId = (bl1[0] || bl2[0] || bl3[0])?.id || null;
-    state.sportRight = "match";
-
-    const left = [
-      barRow("Spielstände (3 Ligen)", w),
-      row(seg(" 1. BUNDESLIGA", "y")),
-      ...bl1.map(m => renderMatchRow(m, w, true)),
-      row(seg(" 2. BUNDESLIGA", "y")),
-      ...bl2.map(m => renderMatchRow(m, w, true)),
-      row(seg(" 3. LIGA", "y")),
-      ...bl3.map(m => renderMatchRow(m, w, true)),
-      blankRow(),
-      row(seg(" Spiel antippen -> Details rechts", "dim"))
-    ];
-    return {
-      left, right: renderMatchDetailsRight(state.selectedMatchId, w),
-      tabL: "Live-Spiele", tabR: "Spieldetails",
-      footer: [
-        { label: "210 1. Liga", act: "go", val: 210 },
-        { label: "220 2. Liga", act: "go", val: 220 },
-        { label: "230 3. Liga", act: "go", val: 230 },
-        { label: "100 Übersicht", act: "go", val: 100 }
-      ]
-    };
-  },
-
-  210: w => buildLeaguePage("bl1", 220, "2. Liga", w),
-  220: w => buildLeaguePage("bl2", 230, "3. Liga", w),
-  230: w => buildLeaguePage("bl3", 210, "1. Liga", w),
+  201: w => buildLeaguePage("bl1",w),
+  210: w => buildLeaguePage("bl1",w),
+  220: w => buildLeaguePage("bl2",w),
+  230: w => buildLeaguePage("bl3",w),
 
   235: w => {
     const cup=SAMPLE.sport.dfb;
@@ -1861,91 +1792,8 @@ const PAGES = {
     const right=state.selectedMatchId&&MATCH_MAP.get(state.selectedMatchId)?renderMatchDetailsRight(state.selectedMatchId,w):[barRow("DFB-Pokal",w),blankRow(),row(seg(" Spiel für Details antippen.","w")),row(seg(" Ergebnisse mit DFB abgleichen:","y")),row('<a href="https://datencenter.dfb.de/competitions/33/seasons/current" target="_blank" rel="noopener noreferrer" style="color:#30f0ff"> Offizielles DFB-Datencenter ↗</a>')];
     return {left,right,tabL:"Pokalspiele",tabR:"Details",footer:[{label:"200 Sport",act:"go",val:200},{label:"210 Liga",act:"go",val:210},{label:"235 Pokal",act:"go",val:235},{label:"100 Start",act:"go",val:100}]};
   },
-  240: w => {
-    const nat = SAMPLE.sport.nat;
-    const left = [
-      barRow("DFB-Nationalmannschaft", w),
-      blankRow(),
-      row(seg(" LÄNDERSPIELE & NATIONS LEAGUE", "y")),
-      blankRow(),
-      ...nat.matches.map(m => renderMatchRow(m, w, true)),
-      blankRow(),
-      sepRow(w),
-      row(seg(" Tipp auf Spiel = Spieldetails rechts", "dim"))
-    ];
-    let right, tabR;
-    if (state.sportRight === "match" && state.selectedMatchId) {
-      right = renderMatchDetailsRight(state.selectedMatchId, w);
-      tabR = "Spieldetails";
-    } else {
-      const clubW = w - 18;
-      right = [
-        barRow("Nations League - Gruppe A3", w),
-        blankRow(),
-        row(seg(" Pl " + pad("Land", clubW) + " Sp  Diff  Pkt", "y")),
-        ...nat.table.map(([tm, sp, g, d, pk], i) => row(
-          seg(padL(i + 1, 3) + " ", i < 2 ? "g" : i === 3 ? "r" : "w") +
-          seg(pad(tm, clubW), "w") + seg(padL(sp, 3), "dim") +
-          seg(padL((d > 0 ? "+" : "") + d, 6), d >= 0 ? "w" : "dim") +
-          seg(padL(pk, 5), "c")
-        )),
-        blankRow(),
-        row(seg(" Platz 1-2: Viertelfinale im März", "g"))
-      ];
-      tabR = "Gruppe A3";
-    }
-    return {
-      left, right, tabL: "DFB-Spiele", tabR,
-      footer: [
-        { label: "Tabelle", act: "sport-table" },
-        { label: "201 Live", act: "go", val: 201 },
-        { label: "210 1. Liga", act: "go", val: 210 },
-        { label: "250 Events", act: "go", val: 250 }
-      ]
-    };
-  },
-
-  250: w => {
-    const ev = SAMPLE.sport.events;
-    const left = [
-      barRow("Großereignisse & Champions League", w),
-      blankRow(),
-      row(seg(" DEUTSCHE TEAMS IN DER CL", "y")),
-      ...ev.matches.map(m => renderMatchRow(m, w, true)),
-      blankRow(),
-      sepRow(w),
-      row(seg(" TURNIERKALENDER", "c")),
-      ...ev.tournaments.map(([nm, dt]) => row(seg(" " + pad(nm, w - 17), "w") + seg(padL(dt, 16), "y")))
-    ];
-    let right, tabR;
-    if (state.sportRight === "match" && state.selectedMatchId) {
-      right = renderMatchDetailsRight(state.selectedMatchId, w);
-      tabR = "Spieldetails";
-    } else {
-      const clubW = w - 18;
-      right = [
-        barRow("CL-Ligaphase (Auszug)", w),
-        blankRow(),
-        row(seg(" Pl " + pad("Verein", clubW) + " Sp  Diff  Pkt", "y")),
-        ...ev.table.map(([tm, sp, g, d, pk], i) => row(
-          seg(padL(i + 1, 3) + " ", i < 5 ? "c" : "y") +
-          seg(pad(tm, clubW), "w") + seg(padL(sp, 3), "dim") +
-          seg(padL((d > 0 ? "+" : "") + d, 6), d >= 0 ? "w" : "dim") +
-          seg(padL(pk, 5), "c")
-        ))
-      ];
-      tabR = "CL-Tabelle";
-    }
-    return {
-      left, right, tabL: "CL & Turniere", tabR,
-      footer: [
-        { label: "Tabelle", act: "sport-table" },
-        { label: "201 Live", act: "go", val: 201 },
-        { label: "210 1. Liga", act: "go", val: 210 },
-        { label: "240 DFB-Team", act: "go", val: 240 }
-      ]
-    };
-  },
+  240: w => sportUnavailablePage("Nationalmannschaft",w),
+  250: w => sportUnavailablePage("Champions League & Turniere",w),
 
   700: w => {
     const left=[barRow("Börse & Finanzen",w),blankRow(),menuRow(711,"Deutsche Indizes",w),menuRow(715,"Deutsche Aktien",w),menuRow(716,"MDAX-Auswahl",w),menuRow(717,"TecDAX-Auswahl",w),menuRow(718,"SDAX-Auswahl",w),menuRow(702,"Europa",w),menuRow(703,"US-Tech",w),menuRow(710,"Krypto EUR",w),menuRow(712,"Krypto USD",w),menuRow(720,"Rohstoffe",w),menuRow(101,"Aktuelle Marktübersicht",w),blankRow(),row(seg(" DEUTSCHE INDIZES","y")), ...widgetGroups[711].map(([symbol,name])=>nativeMarketRow(symbol,name,w,'data-go="711"'))];
@@ -1971,7 +1819,6 @@ const PAGES = {
       menuRow(100, "Start / Kategorien", w),
       menuRow(101, "Aktuelles", w),
       menuRow(200, "Sport Übersicht", w),
-      menuRow(201, "Spielstände (3 Ligen)", w),
       menuRow(210, "1. Bundesliga", w),
       menuRow(220, "2. Bundesliga", w),
       menuRow(230, "3. Liga", w),
@@ -1997,7 +1844,7 @@ const PAGES = {
       row(seg(" FUSSBALL (210 / 220 / 230)", "c")),
       row(seg(" Tipp auf ein Spiel öffnet rechts", "w")),
       row(seg(" Verfügbare Tore. Mit der", "w")),
-      row(seg(" roten Taste geht es zur Tabelle.", "w")),
+      row(seg(" gelben Taste geht es zur Tabelle.", "w")),
       blankRow(),
       row(seg(" BÖRSE & CHARTS (700–720)", "y")),
       row(seg(" Kurse: native Videotext-Ansicht.", "w")),
@@ -2085,7 +1932,7 @@ function michatextLogo(compact=false){
  const glyphs={M:["10001","11011","10101","10101","10001","10001","10001"],I:["11111","00100","00100","00100","00100","00100","11111"],C:["01111","10000","10000","10000","10000","10000","01111"],H:["10001","10001","10001","11111","10001","10001","10001"],A:["01110","10001","10001","11111","10001","10001","10001"],T:["11111","00100","00100","00100","00100","00100","00100"],E:["11111","10000","10000","11110","10000","10000","11111"],X:["10001","10001","01010","00100","01010","10001","10001"]};
  const word=(str,x,y,color)=>{let p="";[...str].forEach((ch,i)=>glyphs[ch].forEach((line,j)=>[...line].forEach((bit,k)=>{if(bit==="1")p+="M"+(x+i*6+k)+" "+(y+j)+"h1v1h-1z";})));return '<path d="'+p+'" fill="'+color+'"/>';};
  const art=compact?'<svg viewBox="0 0 58 11" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",1,1,"#30f0ff")+word("TEXT",32,1,"#ffee32")+'<path d="M1 10h14" stroke="#ff3333"/><path d="M15 10h14" stroke="#32ff5a"/><path d="M29 10h14" stroke="#ffee32"/><path d="M43 10h14" stroke="#2244ff"/></svg>':'<svg viewBox="0 0 33 23" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",2,1,"#30f0ff")+word("TEXT",5,11,"#ffee32")+'<path d="M2 21h7" stroke="#ff3333" stroke-width="2"/><path d="M9 21h7" stroke="#32ff5a" stroke-width="2"/><path d="M16 21h7" stroke="#ffee32" stroke-width="2"/><path d="M23 21h8" stroke="#2244ff" stroke-width="2"/></svg>';
- return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.5.2 · Testversion</div></div>';
+ return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.5.3 · Testversion</div></div>';
 }
 function render() {
   const cfg = detectModeAndGrid();
@@ -2098,9 +1945,9 @@ function render() {
 
   const w = state.paneW;
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
-  const demoPage = state.page === 240 || state.page === 250;
+  const demoPage = false;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.5.2";
+  const sourceTag = demoPage ? " DEMO" : " v0.5.3";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -2116,7 +1963,7 @@ function render() {
     footer: [
       { label: "100 Start", act: "go", val: 100 },
       { label: "200 Sport", act: "go", val: 200 },
-      { label: "201 Live", act: "go", val: 201 },
+      { label: "210 BL", act: "go", val: 210 },
       { label: "700 Börse", act: "go", val: 700 }
     ]
   };
@@ -2142,7 +1989,7 @@ function render() {
     bodyEl.classList.toggle("single",mobile);
     if(mobile){
       const categories=[[200,"Sport & Fußball"],[700,"Börse & Finanzen"],[710,"Kryptowährungen"],[720,"Rohstoffe"],[101,"Aktuelles im Überblick"],[800,"Info & Seitenverzeichnis"]];
-      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.5.2 · Testversion","dim"))+'</div>';
+      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.5.3 · Testversion","dim"))+'</div>';
     }else{
       bodyEl.innerHTML='<div class="pane">'+padLines(spec.left)+'</div><div class="pane-sep"></div><div class="pane">'+michatextLogo(false)+'</div>';
     }
@@ -2241,7 +2088,7 @@ function go(p) {
   state.marketSymbol=null; state.marketOffset=0; state.chartRange="1T";
   state.sportRight = "table";
   state.selectedMatchId = null;
-  state.nextRound = false;
+  state.roundSelected = null;
   if (state.page === 700) state.selectedAssetId = null;
   closeOverlay();
   render();
@@ -2272,7 +2119,7 @@ function reloadSim() {
     void el.offsetWidth;
     el.classList.add("spinning");
   });
-  refreshFootball(); refreshFinance();loadMarketQuotes(true);loadNativeHistory(true);
+  refreshFootball(); refreshFinance();loadMarketQuotes(true);loadNativeHistory(true);const k=leagueForPage();if(k)loadSportRound(k,activeRound(k),true);
 }
 
 document.addEventListener("click", e => {
@@ -2282,9 +2129,10 @@ document.addEventListener("click", e => {
   if (el.dataset.market) {state.marketSymbol=el.dataset.market;state.chartRange="1T";if(state.mode==="portrait")state.portraitSide="right";render(); loadNativeHistory();} else if (el.dataset.go) {
     go(el.dataset.go);
   } else if (el.dataset.jumpMatch) {
-    const m = MATCH_MAP.get(el.dataset.jumpMatch);
+    const m = MATCH_MAP.get(el.dataset.jumpMatch);if(!m)return;
     const pMap = { bl1: 210, bl2: 220, bl3: 230, dfb:235, nat: 240, events: 250 };
-    go(pMap[m._league] || 201);
+    go(pMap[m._league] || 210);
+    if(Number.isInteger(m._round))state.roundSelected=m._round;
     state.selectedMatchId = m.id;
     state.sportRight = "match";
     if (state.mode === "portrait") state.portraitSide = "right";
@@ -2330,12 +2178,8 @@ document.addEventListener("click", e => {
         if (state.mode === "portrait") state.portraitSide = "right";
         render();
         break;
-      case "toggle-round":
-        state.nextRound = !state.nextRound;
-        state.selectedMatchId = null;
-        if (state.sportRight === "match") state.sportRight = "table";
-        render();
-        break;
+      case "round-prev":changeSportRound(-1);break;
+      case "round-next":changeSportRound(1);break;
       case "swap-dock":
         document.body.classList.toggle("dock-left");
         try { localStorage.setItem("textplus_dock_left", document.body.classList.contains("dock-left") ? "1" : "0"); } catch (_) {}
@@ -2414,13 +2258,13 @@ async function refreshFootball() {
     const d = await r.json();
     for (const k of ['bl1','bl2','bl3','dfb']) {
       if (d.leagues?.[k]) { SAMPLE.sport[k] = d.leagues[k]; dataStatus.loaded.add(k); }
-      else { Object.assign(SAMPLE.sport[k], {roundCur:'–',roundNext:'–',matchesCur:[],matchesNext:[],table:[],scorers:[]}); dataStatus.loaded.delete(k); }
+      else { Object.assign(SAMPLE.sport[k], {roundCur:null,roundPrev:null,roundNext:null,matchesCur:[],matchesPrev:[],matchesNext:[],table:[],scorers:[]}); dataStatus.loaded.delete(k); }
     }
     dataStatus.fetchedAt = d.fetchedAt;
     dataStatus.error = Boolean(d.errors?.length);
     buildLookups();
   } catch(e) { dataStatus.error = true; } 
-  finally { dataStatus.fetching = false; if(state.page<700)render(); }
+  finally { dataStatus.fetching = false; if(state.page<700)render();const k=leagueForPage();if(k)loadSportRound(k,activeRound(k)); }
 }
 
 const widgetGroups={
