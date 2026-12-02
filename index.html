@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TEXT+ Videotext v0.3.1</title>
+<title>TEXT+ Videotext v0.4.0</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -514,13 +514,16 @@
   .market-widget .tradingview-widget-container__widget{flex:1;min-height:0}
   .market-widget .tradingview-widget-copyright{font:10px system-ui;text-align:center;padding:2px;color:#cbd5e1}
   .market-widget a{color:#8cb9ff}
+  .german-market-toolbar{display:flex;align-items:center;gap:6px;padding:4px;background:#111216;font:12px var(--mono);color:#ffee32;flex-shrink:0}
+  .german-market-toolbar select{flex:1;min-width:0;background:#202430;color:#fff;border:1px solid #343b4d;padding:5px;font:inherit}
+  .german-market-toolbar button{min-height:28px;padding:3px 6px;font:inherit}
   body.mode-compact #compact-rail{gap:3px}
   body.mode-compact .rail-btn{min-height:22px}
   body.mode-portrait .pbar-btn{min-width:0}
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>TEXT+</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.3.1</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>TEXT+</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.4.0</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -2111,7 +2114,7 @@ function render() {
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
   const demoPage = state.page === 240 || state.page === 250;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.3";
+  const sourceTag = demoPage ? " DEMO" : " v0.4";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -2235,7 +2238,7 @@ function closeOverlay() {
 function go(p) {
   state.page = Number(p);
   state.typed = "";
-  state.portraitSide = "left";
+  state.portraitSide = [701,711,715,716,717,718].includes(state.page) ? "right" : "left";
   state.marketSymbol=null; state.marketOffset=0;
   state.sportRight = "table";
   state.selectedMatchId = null;
@@ -2434,13 +2437,14 @@ widgetGroups[716]=[["XETR:MDAX","MDAX"],["XETR:P911","Porsche AG Vz"],["XETR:TLX
 widgetGroups[717]=[["XETR:TDXP","TecDAX"],["XETR:IFX","Infineon"],["XETR:SAP","SAP"],["XETR:DTE","Telekom"],["XETR:NEM","Nemetschek"],["XETR:SRT3","Sartorius Vz"],["XETR:NDX1","Nordex"]];
 widgetGroups[718]=[["XETR:SDXP","SDAX"],["XETR:KWS","KWS Saat"],["XETR:WAF","Siltronic"],["XETR:VBK","Verbio"],["XETR:SFQ","SAF-Holland"],["XETR:SZU","Südzucker"]];
 function marketPage(title,w){
+ const german=[701,711,715,716,717,718].includes(state.page);
  const group=widgetGroups[state.page]||[];const offset=state.marketOffset||0;const items=group.slice(offset,offset+13);
- const left=[barRow(title,w),row(seg(" Xetra / TradingView · ggf. verzögert","dim")),
+ const left=[barRow(title,w),row(seg(german?" Xetra / TradingView · ggf. verzögert":" TradingView · ggf. verzögert","dim")),
  ...items.map(([symbol,name])=>row(seg(" "+pad(name,w-3),state.marketSymbol===symbol?"y":"w"),'data-market="'+symbol+'"',"tap")),
  ...(group.length>13?[row(seg(" Weitere Werte "+(offset+1)+"–"+(offset+items.length)+"/"+group.length,"c"),'data-act="market-next"',"tap")]:[]),
  row(seg(" [Kursliste anzeigen]","c"),'data-act="market-list"',"tap"),
- menuRow(711,"Indizes",w),menuRow(715,"DAX-Auswahl",w),menuRow(716,"MDAX / 717 TecDAX / 718 SDAX",w)];
- return {left,right:[barRow("Kursliste / Chart",w),row(seg(" Daten werden geladen ...","dim"))],tabL:"Werte",tabR:state.marketSymbol?"Chart":"Kurse",footer:[{label:"711 Indizes",act:"go",val:711},{label:"715 DAX",act:"go",val:715},{label:"716 MDAX",act:"go",val:716},{label:"717 TecDAX",act:"go",val:717}]};
+ menuRow(711,"Indizes",w),menuRow(715,"DAX-Auswahl",w),menuRow(716,"MDAX",w),menuRow(717,"TecDAX",w),menuRow(718,"SDAX",w)];
+ return {left,right:[barRow("Kursliste / Chart",w),row(seg(" Daten werden geladen ...","dim"))],tabL:german?"Werte & Charts":"Werte",tabR:state.marketSymbol?"Chart":"Kurse",footer:[{label:"711 Indizes",act:"go",val:711},{label:"715 DAX",act:"go",val:715},{label:"716 MDAX",act:"go",val:716},{label:"717 TecDAX",act:"go",val:717}]};
 }
 function mountMarketWidget(){
  const group=widgetGroups[state.page];if(!group)return;
@@ -2449,6 +2453,19 @@ function mountMarketWidget(){
  const panes=bodyEl.querySelectorAll(".pane"),pane=panes[state.mode==="portrait"||left?0:1];if(!pane)return;
  const selected=group.find(v=>v[0]===state.marketSymbol);
  const host=document.createElement("div");host.className="tradingview-widget-container market-widget";
+ const german=[701,711,715,716,717,718].includes(state.page);
+ if(german){
+  const toolbar=document.createElement("div");toolbar.className="german-market-toolbar";
+  const label=document.createElement("label");label.textContent="Xetra";
+  const select=document.createElement("select");select.setAttribute("aria-label","Wertpapier und Kursdiagramm wählen");
+  const listOption=new Option("Kursübersicht","");select.add(listOption);
+  for(const [symbol,name] of group)select.add(new Option(name,symbol));
+  select.value=state.marketSymbol||"";
+  select.onchange=()=>{state.marketSymbol=select.value||null;render();};
+  toolbar.append(label,select);
+  if(!selected&&group.length>13){const next=document.createElement("button");next.className="btn";next.textContent="Weitere";next.title="Weitere Aktien";next.onclick=()=>{state.marketOffset=((state.marketOffset||0)+13)%group.length; if(state.marketOffset%13)state.marketOffset=0;render();};toolbar.append(next);}
+  host.append(toolbar);
+ }
  const inner=document.createElement("div");inner.className="tradingview-widget-container__widget";host.append(inner);
  const credit=document.createElement("div");credit.className="tradingview-widget-copyright";credit.innerHTML='<a href="https://de.tradingview.com/markets/" target="_blank" rel="noopener noreferrer">Kurse von TradingView</a> · ggf. verzögert';host.append(credit);
  pane.replaceChildren(host);
@@ -2460,6 +2477,7 @@ function mountMarketWidget(){
  script.src="https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js";
  script.textContent=JSON.stringify({width:"100%",height:"100%",symbolsGroups:[{name:"Kurse",symbols:group.slice(state.marketOffset||0,(state.marketOffset||0)+13).map(([name,displayName])=>({name,displayName}))}],showSymbolLogo:false,isTransparent:false,colorTheme:"dark",locale:"de"});
  }host.append(script);
+ script.onerror=()=>{inner.textContent="Kursdaten derzeit nicht verfügbar. Bitte erneut laden.";inner.style.padding="12px";inner.style.color="#ffee32";};
 }
 async function refreshFinance(){
  if(financeStatus.fetching||location.protocol==="file:")return;financeStatus.fetching=true;
@@ -2467,7 +2485,7 @@ async function refreshFinance(){
  for(const k of ["fx","crypto"])for(const a of SAMPLE.markets[k]){const q=d.quotes?.[a.id];Object.assign(a,{price:null,pct:null,source:null,asOf:null,period:null,history:null});if(q&&Number.isFinite(q.price))Object.assign(a,q);}
  buildLookups();
  }catch(e){financeStatus.errors=["Abruf"];for(const k of ["fx","crypto"])for(const a of SAMPLE.markets[k])Object.assign(a,{price:null,pct:null,source:null,asOf:null,history:null});}
- finally{financeStatus.fetching=false;if(state.page===100||state.page>=700)render();}
+ finally{financeStatus.fetching=false;if(state.page===100||state.page===700||state.page===710)render();}
 }
 const launch=document.getElementById("launch-screen");
 function inFullscreen(){return Boolean(document.fullscreenElement||document.webkitFullscreenElement||matchMedia("(display-mode: fullscreen)").matches);}
