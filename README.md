@@ -43,3 +43,7 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 ## v0.5.0
 - Product renamed Michatext (previously TEXT+). Repository, URL and API paths intentionally remain stable.
 - Page 100 is a single-column category-only start page in portrait and landscape, without market values or match results. Previous overview moved to page 101 (Aktuelles). Existing category and detail pages unchanged.
+
+## v0.5.1
+- P100: original dual-pane layout restored in landscape, category navigation on left and custom pixel-letter Michatext logo on right. Portrait shows the compact logo above categories; no repeated small brand in the start header.
+- Native historical market charts now span the pane, with three y-axis grid labels, real date/time labels, and distinct square markers for weekly observations. No additional simulated data points. Data sources unchanged.
