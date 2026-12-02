@@ -16,3 +16,9 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 - ECB daily reference rates and Kraken public EUR tickers via `/api/finance`; no fake market quotes.
 - TradingView official embedded market quotes for stocks, indices and commodities; some symbols may be delayed or unavailable. No native simulated charts.
 - Source links: https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/ ; https://docs.kraken.com/api/ ; https://www.tradingview.com/widget/
+
+## v0.3.0
+- DFB-Pokal: current round from OpenLigaDB, page 235; unfinished or missing confirmed results explicitly labelled.
+- Pages 711 and 715–718: German indices and ARD-inspired watchlists (not a guaranteed current index constituent list); Xetra DAX, MDAX, TecDAX and SDAX.
+- TradingView historical charts: 1 trading day, five trading days, 12 months. Provider data only, no synthetic series displayed. Exchange feed and quote type differ from ARD's Stuttgart bid/ask feed; embedded availability and delay depend on provider rights.
+- ARD reference: https://www.ard-text.de/mobil/710 ; DFB cross-check: https://datencenter.dfb.de/competitions/33/seasons/current
