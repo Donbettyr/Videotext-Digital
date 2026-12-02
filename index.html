@@ -1461,11 +1461,11 @@ function renderMatchDetailsRight(matchId, w) {
  const headW=Math.max(10,w-btnTxt.length),midW=7,leftW=Math.floor((w-midW)/2),rightW=w-midW-leftW;
  const center=(v,n)=>{const a=cut(v,n),l=Math.floor((n-len(a))/2);return " ".repeat(l)+a+" ".repeat(n-len(a)-l);};
  const team=(full,short,n)=>len(full||"")<=n?(full||short||"—"):(short||full||"—");
- const home=team(m.home,m.homeS,leftW),away=team(m.away,m.awayS,rightW);
+ const home=team(m.home,m.homeS,leftW-1),away=team(m.away,m.awayS,rightW-1);
  const future=m.kickoff&&Date.parse(m.kickoff)>Date.now();
  const status=m.status==="Ende"?"Endstand":m.status||"";
  const rows=[row(seg(pad(" "+m._ligaName,headW),"bb")+'<span class="tap bg-y" data-act="sport-table">'+btnTxt+'</span>'),
- blankRow(),row(seg(pad(" "+home,leftW),"w")+seg(center(m.score||"-:-",midW),"c")+seg(padL(away+" ",rightW),"w")),
+ blankRow(),row(seg(pad(" "+home,leftW),"w")+seg(center(m.score||"-:-",midW),"c")+seg(padL(cut(away,rightW-1)+" ",rightW),"w")),
  row(seg(center([status,m.ht?"HZ "+m.ht:""].filter(Boolean).join(" · "),w),m.live?"g":"dim")),
  ...(m.kickoff&&Number.isFinite(Date.parse(m.kickoff))?[row(seg(center(new Date(m.kickoff).toLocaleString("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}),w),"dim"))]:[]),
  sepRow(w)];
@@ -1473,7 +1473,7 @@ function renderMatchDetailsRight(matchId, w) {
  else {
   rows.push(row(seg(pad(" TORE HEIM",leftW),"y")+seg(center("Stand",midW),"dim")+seg(padL("TORE GAST ",rightW),"y")));
   const goals=goalTimeline(m.events);
-  const perPage=10,pages=Math.max(1,Math.ceil(goals.length/perPage)),page=Math.min(pages-1,Math.max(0,state.goalPage||0));
+  const perPage=9,pages=Math.max(1,Math.ceil(goals.length/perPage)),page=Math.min(pages-1,Math.max(0,state.goalPage||0));
   const goalLabel=(g,n)=>" "+padL(g.minute,4)+" "+pad(g.name,Math.max(1,n-7))+" ";
   if(!goals.length)rows.push(row(seg(m.finished&&m.score==="0:0"?" Keine Tore.":" Keine Torschützendaten verfügbar.","dim")));
   for(const g of goals.slice(page*perPage,(page+1)*perPage)){
