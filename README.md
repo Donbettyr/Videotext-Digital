@@ -58,3 +58,7 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 - P210/P220/P230: complete matchday and current league table by default, match details only by explicit selection, separate previous/next round controls and on-demand season round API. If the provider's current round has not started yet, open the preceding round when available. Tables remain current, not historical snapshots.
 - P201 kept as a legacy shortcut to the Bundesliga matchday/table (with links to the other leagues), removed from normal navigation. P240/P250 no longer expose simulated results.
 - ARD reference for hierarchy: https://www.ard-text.de/mobil/250 ; existing Michatext numbering intentionally preserved.
+
+## v0.5.4
+- All remote layouts: up/down move a visible cursor, OK activates selected item; horizontal swipes still change pages. Physical keyboard arrows and Enter supported. Portrait navigation returns to the list from details and retains the list position. Direct touch remains available.
+- Shorter portrait Fastext sizing prevents most label truncation. JavaScript syntax and cursor movement smoke tested; browser/device E2E pending.
