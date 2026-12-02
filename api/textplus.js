@@ -1,6 +1,6 @@
 // OpenLigaDB data (ODbL 1.0): https://www.openligadb.de/lizenz
 const BASE='https://api.openligadb.de/';
-const leagues={bl1:'1. Bundesliga',bl2:'2. Bundesliga',bl3:'3. Liga',dfb:'DFB-Pokal'};
+const leagues={bl1:'1. Bundesliga',bl2:'2. Bundesliga',bl3:'3. Liga',dfb:'DFB-Pokal',ucl:'Champions League',nat:'Nationalmannschaft'};
 async function get(path){const r=await fetch(BASE+path,{signal:AbortSignal.timeout(8000),headers:{Accept:'application/json'}});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
 const text=(v)=>typeof v==='string'?v:'';
 function match(m,k){
@@ -51,7 +51,26 @@ async function cup(){
  });
  return {name:'DFB-Pokal',season,roundCur:round,roundName:ms[0].group?.groupName||'Runde '+round,matchesCur:matches,matchesNext:[],table:[],scorers:[]};
 }
+async function international(k,name){
+ const now=new Date(),season=k==='nat'?now.getUTCFullYear():now.getUTCMonth()>=6?now.getUTCFullYear():now.getUTCFullYear()-1;
+ const raw=await get('getmatchdata/'+(k==='nat'?'DFBN':'ucl')+'/'+season);
+ if(!Array.isArray(raw)||!raw.length)throw Error('Wettbewerb fehlt');
+ const all=raw.filter(m=>Number.isSafeInteger(m.matchID)&&m.team1?.teamName&&m.team2?.teamName&&Number.isFinite(Date.parse(m.matchDateTimeUTC||m.matchDateTime)));
+ if(k==='nat'){
+  const germany=all.filter(m=>[m.team1.teamName,m.team2.teamName].some(n=>/^(Deutschland|Germany|DFB)$/i.test(n)));
+  if(!germany.length)throw Error('Keine Deutschland-Spiele');
+  const matches=germany.map(m=>match(m,k)).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
+  return {name,season,roundCur:1,roundName:String(season),matchesCur:matches,table:[],scorers:[]};
+ }
+ const groups=new Map();
+ for(const m of all){const n=m.group?.groupOrderID;if(!Number.isInteger(n))continue;if(!groups.has(n))groups.set(n,[]);groups.get(n).push(m);}
+ const rounds=[...groups].sort((a,b)=>a[0]-b[0]),started=rounds.filter(([n,ms])=>ms.some(m=>Date.parse(m.matchDateTimeUTC||m.matchDateTime)<=Date.now()));
+ const [round,ms]=started.at(-1)||rounds[0]||[];if(!ms?.length)throw Error('CL Runde fehlt');
+ const matches=ms.map(m=>match(m,k)).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
+ return {name,season,roundCur:round,roundName:ms[0].group?.groupName||round+'. Spieltag',matchesCur:matches,table:[],scorers:[]};
+}
 async function league(k,name){
+ if(k==='ucl'||k==='nat')return international(k,name);
  if(k==='dfb')return cup();
  const cur=await get('getmatchdata/'+k);
  if(!Array.isArray(cur)||!cur.length)throw Error('Kein Spieltag');
