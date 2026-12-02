@@ -34,4 +34,18 @@ async function dax(){
  return {dax:{price,pct:change,source:'FearGreedChart / Yahoo',sourceUrl:'https://dax.feargreedchart.com',asOf:day,period:'Schlusskurs',historyPoints:points}};
 }
 
-module.exports=async(req,res)=>{if(req.method!=='GET')return res.status(405).end();const r=await Promise.allSettled([crypto('EUR'),crypto('USD'),fx(),dax()]);const quotes=Object.assign({},...r.filter(x=>x.status==='fulfilled').map(x=>x.value));const errors=r.flatMap((x,i)=>x.status==='rejected'?[['Kraken EUR','Kraken USD','EZB','DAX'][i]]:[]);res.setHeader('Cache-Control',errors.length?'no-store':'public, s-maxage=300');return res.status(Object.keys(quotes).length?200:503).json({quotes,errors,fetchedAt:new Date().toISOString()});};
+async function cryptoMarket(){
+ const base='https://api.coingecko.com/api/v3/';
+ async function read(path){const headers={Accept:'application/json'};if(process.env.COINGECKO_DEMO_KEY)headers['x-cg-demo-api-key']=process.env.COINGECKO_DEMO_KEY;const r=await fetch(base+path,{headers,signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error('CoinGecko HTTP '+r.status);return r.json();}
+ const [usd,global]=await Promise.all([read('coins/markets?vs_currency=usd&order=market_cap_desc&per_page=5&page=1&sparkline=false'),read('global')]);
+ const valid=a=>a&&typeof a.id==='string'&&/^[a-z0-9-]+$/.test(a.id)&&typeof a.name==='string'&&Number.isFinite(a.current_price)&&a.current_price>0&&Number.isFinite(a.market_cap)&&a.market_cap>0&&Number.isFinite(Date.parse(a.last_updated))&&Date.now()-Date.parse(a.last_updated)<3600000&&Date.parse(a.last_updated)<=Date.now()+60000;
+ if(!Array.isArray(usd)||usd.length!==5||!usd.every(valid)||new Set(usd.map(x=>x.id)).size!==5)throw Error('Crypto ranking unavailable');
+ const eur=await read('coins/markets?vs_currency=eur&ids='+encodeURIComponent(usd.map(x=>x.id).join(','))+'&sparkline=false');
+ if(!Array.isArray(eur)||!eur.every(valid))throw Error('EUR quote invalid');
+ const data=global?.data,asOf=Number(data?.updated_at)*1000;
+ if(!Number.isFinite(asOf)||Date.now()-asOf>3600000||asOf>Date.now()+60000||!['eur','usd'].every(c=>Number.isFinite(data?.total_market_cap?.[c])&&data.total_market_cap[c]>0))throw Error('Global data invalid');
+ const rows=(list,currency)=>usd.map((u,i)=>{const a=list.find(v=>v.id===u.id);return {id:'cg-'+u.id+(currency==='USD'?'_usd':''),name:u.name.slice(0,32),symbol:String(u.symbol).toUpperCase(),unit:currency,rank:i+1,price:a?.current_price??null,pct:Number.isFinite(a?.price_change_percentage_24h)?a.price_change_percentage_24h:null,marketCap:a?.market_cap??null,source:'CoinGecko',asOf:a?.last_updated??null,period:'letzte 24 Std.',dec:a?.current_price<1?4:2};});
+ return {eur:rows(eur,'EUR'),usd:rows(usd,'USD'),total:{EUR:data.total_market_cap.eur,USD:data.total_market_cap.usd,asOf:new Date(asOf).toISOString(),pctUSD:Number.isFinite(data.market_cap_change_percentage_24h_usd)?data.market_cap_change_percentage_24h_usd:null},source:'CoinGecko'};
+}
+
+module.exports=async(req,res)=>{if(req.method!=='GET')return res.status(405).end();const r=await Promise.allSettled([crypto('EUR'),crypto('USD'),fx(),dax(),cryptoMarket()]);const quotes=Object.assign({},...r.slice(0,4).filter(x=>x.status==='fulfilled').map(x=>x.value));const errors=r.flatMap((x,i)=>x.status==='rejected'?[['Kraken EUR','Kraken USD','EZB','DAX','CoinGecko'][i]]:[]);res.setHeader('Cache-Control',errors.length?'no-store':'public, s-maxage=300');return res.status(Object.keys(quotes).length?200:503).json({quotes,cryptoMarket:r[4].status==='fulfilled'?r[4].value:null,errors,fetchedAt:new Date().toISOString()});};
