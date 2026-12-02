@@ -92,3 +92,6 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 
 ## v0.6.3
 - Selectable lists have a default highlighted item. Dragging or tapping the left list only highlights; the green Fastext key (Auswählen) confirms. Selection persists across data refreshes by item identity. League tables remain accessible via yellow and the existing table/scorer controls. In portrait market charts, green advances to the next instrument, yellow returns to the preceding instrument, preserving chart period and crossing list pagination without adding page history entries. Chart periods remain directly inside the chart. Syntax and selection/confirmation/pagination smoke tests passed; visual device test pending.
+
+## v0.6.4
+- Landscape: tapping or releasing the selector opens the marked item directly, without confirmation. Portrait: selector release only marks; green Open confirms, direct row tap opens as well. Red returns from a portrait detail to its list; blue returns to the preceding numbered page (or start). Green is otherwise inactive; yellow stays inactive rather than changing meaning. Remote back/forward remain available. Chart-local up/down controls move between instruments while retaining the period; no history entries. Syntax and orientation-dependent release logic smoke tested. Actual mobile touch and layout verification pending.
