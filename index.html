@@ -1741,7 +1741,8 @@ function latestSportRound(sport,now=Date.now()){
  let best=null;
  for(const k of ["bl1","bl2","bl3","dfb","ucl","nat"]){
   const l=sport[k];if(!l)continue;
-  const groups=["dfb","ucl","nat"].includes(k)?[[l.roundCur,l.matchesCur,l.roundName]]:[[l.roundPrev,l.matchesPrev],[l.roundCur,l.matchesCur],[l.roundNext,l.matchesNext]];
+  const latestNat=k==="nat"?Math.max(-Infinity,...(l.matchesCur||[]).map(m=>Date.parse(m.kickoff)).filter(t=>Number.isFinite(t)&&t<=now)):null;
+  const groups=k==="nat"?[[l.roundCur,(l.matchesCur||[]).filter(m=>Math.abs(Date.parse(m.kickoff)-latestNat)<=7*86400000),"Länderspiele"]]:["dfb","ucl"].includes(k)?[[l.roundCur,l.matchesCur,l.roundName]]:[[l.roundPrev,l.matchesPrev],[l.roundCur,l.matchesCur],[l.roundNext,l.matchesNext]];
   for(const [round,raw,roundName] of groups){
    if(!Array.isArray(raw)||!raw.length)continue;
    const matches=[...new Map(raw.filter(m=>m&&m.id).map(m=>[m.id,m])).values()].sort((a,b)=>(Date.parse(a.kickoff)||Infinity)-(Date.parse(b.kickoff)||Infinity));
@@ -1793,6 +1794,7 @@ const PAGES = {
       menuRow(715, "Deutsche Aktien & Charts", w),
       menuRow(702, "MDAX & Europa Top-Werte", w),
       menuRow(703, "US-Tech Top 10", w),
+      menuRow(705, "Welt-Indizes", w),
       menuRow(710, "Krypto in EUR", w),
       menuRow(720, "Rohstoffe & Edelmetalle", w),
       sepRow(w),
@@ -2402,7 +2404,7 @@ function handleNavigationClick(el){
     state.selectedAssetId = el.dataset.jumpAsset;
     if(el.dataset.jumpAsset==="gold")state.marketSymbol="FUT:GC";if(el.dataset.jumpAsset==="dax")state.marketSymbol="XETR:DAX";if(el.dataset.jumpAsset==="ndx")state.marketSymbol="INDEX:NDX";
     if (state.mode === "portrait") state.portraitSide = "right";
-    render();
+    render();loadNativeHistory();
   } else if (el.dataset.asset) {
     state.selectedAssetId = el.dataset.asset;
     if (state.mode === "portrait") state.portraitSide = "right";
@@ -2566,7 +2568,7 @@ function nativeChartRows(symbol,name,w){
  let points=cached?.points||[],source=cached?.source||a?.source||"",kind=cached?.kind||"daily-close";
  if(!points.length&&symbol==="XETR:DAX"&&range!=="1T"&&a?.historyPoints?.length){points=range==="1W"?a.historyPoints.slice(-5):a.historyPoints;source=a.source;kind="daily-close";}
  const tabs=["1T","1W","1J"].map(r=>'<span class="tap '+(range===r?'bg-y':'c')+'" data-range="'+r+'">[ '+r+' ]</span>').join("  ");
- const units={"FUT:GC":"USD/oz","FUT:SI":"USD/oz","FUT:PL":"USD/oz","FUT:BZ":"USD/Barrel","FUT:CL":"USD/Barrel","FUT:NG":"USD/MMBtu","FUT:HG":"USD/lb","FUT:KC":"US-Cent/lb","FUT:ZW":"US-Cent/bu"};const unit=units[symbol]||(a?.currency||cached?.currency||"");
+ const units={"FUT:GC":"USD/oz","FUT:SI":"USD/oz","FUT:PL":"USD/oz","FUT:BZ":"USD/Barrel","FUT:CL":"USD/Barrel","FUT:NG":"USD/MMBtu","FUT:HG":"USD/lb","FUT:KC":"US-Cent/lb","FUT:ZW":"US-Cent/bu"};const unit=units[symbol]||((symbol.startsWith("INDEX:")||["XETR:DAX","XETR:MDAX","XETR:TDXP","XETR:SDXP"].includes(symbol))?"Pkt.":(a?.currency||cached?.currency||""));
  const rows=[barRow(name+(symbol.startsWith("FUT:")?" (Future)":""),w),row(seg(" Kurs: "+(a?num(a.price,2):"—")+(unit?" "+unit:""),"c")+seg(a?" "+sgn(a.pct)+"%":"",!a?"dim":a.pct>=0?"g":"r")),row(seg(" Stand: "+(a?.asOf?(a.asOf.includes("T")?new Date(a.asOf).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):a.asOf):"—"),"dim")),row(seg(" ")+tabs),sepRow(w)];
  if(points.length<2){rows.push(blankRow(),row(seg(nativePending.has(key)?" Kursdaten werden geladen ...":range==="1T"?" Keine echten Intraday-Daten.":" Historie nicht verfügbar.","y")),row(seg(" Es werden keine Werte erfunden.","dim")));return rows;}
  const values=points.map(p=>p.price),lo=Math.min(...values),hi=Math.max(...values);
