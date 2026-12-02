@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Michatext Videotext v0.6.4</title>
+<title>Michatext Videotext v0.6.5</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -587,7 +587,7 @@
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.6.4</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.6.5</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -2021,7 +2021,7 @@ function michatextLogo(compact=false){
  const glyphs={M:["10001","11011","10101","10101","10001","10001","10001"],I:["11111","00100","00100","00100","00100","00100","11111"],C:["01111","10000","10000","10000","10000","10000","01111"],H:["10001","10001","10001","11111","10001","10001","10001"],A:["01110","10001","10001","11111","10001","10001","10001"],T:["11111","00100","00100","00100","00100","00100","00100"],E:["11111","10000","10000","11110","10000","10000","11111"],X:["10001","10001","01010","00100","01010","10001","10001"]};
  const word=(str,x,y,color)=>{let p="";[...str].forEach((ch,i)=>glyphs[ch].forEach((line,j)=>[...line].forEach((bit,k)=>{if(bit==="1")p+="M"+(x+i*6+k)+" "+(y+j)+"h1v1h-1z";})));return '<path d="'+p+'" fill="'+color+'"/>';};
  const art=compact?'<svg viewBox="0 0 58 11" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",1,1,"#30f0ff")+word("TEXT",32,1,"#ffee32")+'<path d="M1 10h14" stroke="#ff3333"/><path d="M15 10h14" stroke="#32ff5a"/><path d="M29 10h14" stroke="#ffee32"/><path d="M43 10h14" stroke="#2244ff"/></svg>':'<svg viewBox="0 0 33 23" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",2,1,"#30f0ff")+word("TEXT",5,11,"#ffee32")+'<path d="M2 21h7" stroke="#ff3333" stroke-width="2"/><path d="M9 21h7" stroke="#32ff5a" stroke-width="2"/><path d="M16 21h7" stroke="#ffee32" stroke-width="2"/><path d="M23 21h8" stroke="#2244ff" stroke-width="2"/></svg>';
- return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.6.4 · Testversion</div></div>';
+ return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.6.5 · Testversion</div></div>';
 }
 const GENERIC_PICKER_ITEMS=".l[data-go],.l[data-market],.l[data-asset],.l[data-jump-match],.l[data-jump-asset],.l[data-act='market-next']";
 function genericPickerRows(pane){return [...pane.querySelectorAll(GENERIC_PICKER_ITEMS)].filter(el=>el.offsetHeight>0);}
@@ -2061,7 +2061,7 @@ function render() {
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
   const demoPage = false;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.6.4";
+  const sourceTag = demoPage ? " DEMO" : " v0.6.5";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -2107,7 +2107,7 @@ function render() {
     bodyEl.classList.toggle("single",mobile);
     if(mobile){
       const categories=[[200,"Sport & Fußball"],[700,"Börse & Finanzen"],[710,"Kryptowährungen"],[720,"Rohstoffe"],[101,"Aktuelles im Überblick"],[800,"Info & Seitenverzeichnis"]];
-      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w-6)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.6.4 · Testversion","dim"))+'</div>';
+      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w-6)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.6.5 · Testversion","dim"))+'</div>';
     }else{
       bodyEl.innerHTML='<div class="pane">'+padLines(spec.left)+'</div><div class="pane-sep"></div><div class="pane">'+michatextLogo(false)+'</div>';
     }
@@ -2627,7 +2627,7 @@ function nativeQuote(symbol){
 }
 function nativeMarketRow(symbol,name,w,attrs){
  const a=nativeQuote(symbol),sel=state.marketSymbol===symbol;
- return '<div class="l tap market-grid-row' + (sel?' sel':'') + '" '+(attrs||'data-market="'+symbol+'"')+'><span class="market-name '+(sel?"y":"w")+'"> '+esc(name)+'</span><span class="market-number c">'+esc(a?num(a.price,2):"—")+'</span><span class="market-number '+(!a?"dim":a.pct>=0?"g":"r")+'">'+esc(a?sgn(a.pct)+"%":"—")+'</span></div>';
+ return '<div class="l tap market-grid-row' + (sel?' sel':'') + '" '+(attrs||'data-market="'+symbol+'"')+'><span class="market-name '+(sel?"y":"w")+'"> '+esc(name)+'</span><span class="market-number c">'+esc(a?num(a.price,2):"—")+'</span><span class="market-number '+(!Number.isFinite(a?.pct)?"dim":a.pct>=0?"g":"r")+'">'+esc(Number.isFinite(a?.pct)?sgn(a.pct)+"%":"—")+'</span></div>';
 }
 function nativeChartRows(symbol,name,w){
  const range=state.chartRange||"1T",key=symbol+":"+range,a=nativeQuote(symbol),cached=(()=>{const d=nativeHistory.get(key);return d&&Date.now()-d.loaded<3600000?d:null;})();
@@ -2637,7 +2637,7 @@ function nativeChartRows(symbol,name,w){
  const group=widgetGroups[state.page]||[];
  const chartNav=state.mode==="portrait"&&group.length>1?'<span class="chart-browse">'+(adjacentIndex(group,symbol,-1)>=0?'<span class="tap c" data-act="chart-prev" role="button" aria-label="Vorheriger Wert">▲</span>':'<span class="dim">▲</span>')+' '+(adjacentIndex(group,symbol,1)>=0?'<span class="tap c" data-act="chart-next" role="button" aria-label="Nächster Wert">▼</span>':'<span class="dim">▼</span>')+'</span>':"";
  const units={"FUT:GC":"USD/oz","FUT:SI":"USD/oz","FUT:PL":"USD/oz","FUT:BZ":"USD/Barrel","FUT:CL":"USD/Barrel","FUT:NG":"USD/MMBtu","FUT:HG":"USD/lb","FUT:KC":"US-Cent/lb","FUT:ZW":"US-Cent/bu"};const unit=units[symbol]||((symbol.startsWith("INDEX:")||["XETR:DAX","XETR:MDAX","XETR:TDXP","XETR:SDXP"].includes(symbol))?"Pkt.":(a?.currency||cached?.currency||""));
- const rows=[barRow(name+(symbol.startsWith("FUT:")?" (Future)":""),w),row(seg(" Kurs: "+(a?num(a.price,2):"—")+(unit?" "+unit:""),"c")+seg(a?" "+sgn(a.pct)+"%":"",!a?"dim":a.pct>=0?"g":"r")),row(seg(" Stand: "+(a?.asOf?(a.asOf.includes("T")?new Date(a.asOf).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):a.asOf):"—"),"dim")),row(seg(" ")+tabs+chartNav),sepRow(w)];
+ const rows=[barRow(name+(symbol.startsWith("FUT:")?" (Future)":""),w),row(seg(" Kurs: "+(a?num(a.price,2):"—")+(unit?" "+unit:""),"c")+seg(Number.isFinite(a?.pct)?" "+sgn(a.pct)+"%":a?"  —":"",!Number.isFinite(a?.pct)?"dim":a.pct>=0?"g":"r")),row(seg(" Stand: "+(a?.asOf?(a.asOf.includes("T")?new Date(a.asOf).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):a.asOf):"—"),"dim")),row(seg(" ")+tabs+chartNav),sepRow(w)];
  if(points.length<2){rows.push(blankRow(),row(seg(nativePending.has(key)?" Kursdaten werden geladen ...":range==="1T"?" Keine echten Intraday-Daten.":" Historie nicht verfügbar.","y")),row(seg(" Es werden keine Werte erfunden.","dim")));return rows;}
  const values=points.map(p=>p.price),lo=Math.min(...values),hi=Math.max(...values);
  // Full-width plot: original observations at distinct x positions; no fabricated data.
@@ -2688,7 +2688,7 @@ function nativeChartRows(symbol,name,w){
 function marketPage(title,w){
  const group=widgetGroups[state.page]||[],offset=state.marketOffset||0,items=group.slice(offset,offset+13);
  const symbol=group.some(v=>v[0]===state.marketSymbol)?state.marketSymbol:items[0]?.[0]||group[0]?.[0];state.marketSymbol=symbol||null;const name=group.find(v=>v[0]===symbol)?.[1]||"Kursdaten";
- const left=[barRow(title,w),...(state.page===720?[row(seg(" Terminkontrakte · USD / US-Cent","dim"))]:[]),'<div class="l market-grid-row y"><span> Wert</span><span class="market-number">Kurs</span><span class="market-number">%</span></div>',...items.map(([sym,n])=>nativeMarketRow(sym,n,w)),...(group.length>13?[row(seg(" Weitere "+(offset+1)+"–"+(offset+items.length)+"/"+group.length,"c"),'data-act="market-next"',"tap")]:[]),row(seg(" Kurse ggf. verzögert · Test","dim")),row(seg(" — = kein Kurs verfügbar","dim"))];
+ const left=[barRow(title,w),...(state.page===720?[row(seg(" Terminkontrakte · USD / US-Cent","dim"))]:[]),'<div class="l market-grid-row y"><span> Wert</span><span class="market-number">Kurs</span><span class="market-number">%</span></div>',...items.map(([sym,n])=>nativeMarketRow(sym,n,w)),...(group.length>13?[row(seg(" Weitere "+(offset+1)+"–"+(offset+items.length)+"/"+group.length,"c"),'data-act="market-next"',"tap")]:[]),row(seg(" Kurse ggf. verzögert · Test","dim")),row(seg(" — = Wert nicht verfügbar","dim"))];
  return {left,right:nativeChartRows(symbol,name,w),tabL:"Kurse",tabR:"Chart",footer:[{label:"1T Tag",act:"range",val:"1T"},{label:"1W Woche",act:"range",val:"1W"},{label:"1J Jahr",act:"range",val:"1J"},{label:"700 Börse",act:"go",val:700}]};
 }
 function marketAllowed(sym){return /^(XETR:|NASDAQ:|INDEX:|EURONEXT:|OMXCOP:|SIX:|FUT:)/.test(sym||"")&&sym!=="INDEX:DEU40";}
@@ -2698,7 +2698,7 @@ async function loadMarketQuotes(force=false){
  symbols=symbols.filter(sym=>marketAllowed(sym)&&!quotePending.has(sym)&&(force||!marketQuotes.has(sym)||Date.now()-marketQuotes.get(sym).loaded>600000));
  if(!symbols.length)return;
  symbols.forEach(sym=>quotePending.add(sym));
- try{const res=await fetch("/api/market?range=Q&symbols="+encodeURIComponent(symbols.join(",")),{signal:AbortSignal.timeout(30000)});const d=await res.json();for(const sym of symbols){const q=d.quotes?.[sym];if(q?.symbol===sym&&Number.isFinite(q.price)&&Number.isFinite(q.pct)&&Number.isFinite(Date.parse(q.asOf)))marketQuotes.set(sym,{...q,loaded:Date.now(),period:"letzter Kurs"});else marketQuotes.delete(sym);}}
+ try{const res=await fetch("/api/market?range=Q&symbols="+encodeURIComponent(symbols.join(",")),{signal:AbortSignal.timeout(30000)});const d=await res.json();for(const sym of symbols){const q=d.quotes?.[sym];if(q?.symbol===sym&&Number.isFinite(q.price)&&(q.pct===null||Number.isFinite(q.pct))&&Number.isFinite(Date.parse(q.asOf)))marketQuotes.set(sym,{...q,loaded:Date.now(),period:"letzter Kurs"});else marketQuotes.delete(sym);}}
  catch(e){symbols.forEach(sym=>marketQuotes.delete(sym));}finally{symbols.forEach(sym=>quotePending.delete(sym));if(state.page===101||state.page>=700)render();}
 }
 async function loadNativeHistory(force=false){
