@@ -35,3 +35,7 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 
 ## v0.4.2
 - Page 710 remains the default EUR cryptocurrency list; page 712 provides direct Kraken USD spot pairs. Both pages link to each other; no synthetic FX conversion. Missing pairs remain unavailable. Timestamp indicates retrieval, not individual trade time.
+
+## v0.4.3
+- Crypto: dynamic top five by global market capitalization, identical rank in EUR/USD, global market cap and provider timestamps via CoinGecko with attribution. If unavailable, rank is not fabricated.
+- Native market test adapter `/api/market`: fixed instrument allowlist, Yahoo Finance unofficial chart endpoint, 10-minute caching, symbol/currency checks; for personal evaluation only, not a licensed public market-data service. Source timestamps are shown in details. German and US quote lists load in groups; DAX and Nasdaq-100 requested at home. Actual source coverage and rights must be verified before broader release.
