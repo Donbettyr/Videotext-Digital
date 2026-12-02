@@ -68,3 +68,8 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 
 ## v0.5.6
 - Match details: home team, centered score and away team on one row; half-time/status below. Chronological goals with their running score centered and scorer on the credited team's side, based on the change in score, not guessed player identity. Ambiguous goal sequences marked. More than ten goals can be paged. Stadium, kickoff and other available metadata separated at the bottom. Syntax and mixed home/away goal layout smoke tested with synthetic fixture data.
+
+## v0.5.7
+- Replaced visible up/OK/down controls in all four remote layouts with back/forward history. View snapshots include page, selected match, table/scorers, matchday, asset, chart interval and portrait tab; live data is not stored. Multiple back/forward steps and branch truncation smoke tested. Swipes still move between page numbers, keyboard navigation remains accessible.
+- Larger match rail (36–64 CSS px) and multi-row draggable grip with grab-offset preservation; match rows adapt to available space. Release commits a single history entry. Slider travel/endpoints smoke tested. Actual mobile touch/visual test still pending.
+- Includes v0.5.6 single-row scoreboard and team-aligned goals, stadium at bottom. Picture-in-picture from another app is outside Michatext's control.
