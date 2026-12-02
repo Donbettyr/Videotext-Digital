@@ -32,3 +32,6 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 - Removed all embedded TradingView widgets; restored native teletext quote rows and block charts.
 - DAX daily-close data candidate: FearGreedChart API (underlying Yahoo Finance ^GDAXI), attribution https://dax.feargreedchart.com/api-docs. Requires date freshness, matching latest history and percentage validation; unavailable on failure. No intraday series provided by this endpoint. This is not a direct exchange feed.
 - Optional licensed `/api/german` still requires provider configuration and validation. Missing quotes are indicated explicitly; never simulated. Live data coverage is incomplete.
+
+## v0.4.2
+- Page 710 remains the default EUR cryptocurrency list; page 712 provides direct Kraken USD spot pairs. Both pages link to each other; no synthetic FX conversion. Missing pairs remain unavailable. Timestamp indicates retrieval, not individual trade time.
