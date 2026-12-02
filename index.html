@@ -1665,7 +1665,8 @@ function buildLeaguePage(k,w) {
  const prev=Number.isInteger(n)&&n>1,next=Number.isInteger(n)&&n<max;
  const control=(label,act,enabled)=>enabled?'<span class="tap c" data-act="'+act+'">'+esc(label)+'</span>':seg(label,"dim");
  const heading=l.name+" · "+(n===null?"Spieltag":n+". Spieltag");
- const left=[barRow(heading,w),row(seg(" ")+control("◀ Vorheriger","round-prev",prev)+seg(" ".repeat(Math.max(2,w-27)))+control("Nächster ▶","round-next",next)),sepRow(w),
+ const dates=(matches||[]).map(m=>Date.parse(m.kickoff)).filter(Number.isFinite);const fmtDate=t=>new Date(t).toLocaleDateString("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit"});const dateLine=dates.length?row(seg(" "+fmtDate(Math.min(...dates))+" – "+fmtDate(Math.max(...dates)),"dim")):blankRow();
+ const left=[barRow(heading,w),dateLine,row(seg(" ")+control("◀ Vorheriger","round-prev",prev)+seg(" ".repeat(Math.max(2,w-24)))+control("Nächster ▶","round-next",next)),sepRow(w),
  ...(matches||[]).map(m=>renderMatchRow(m,w,true)),
  ...(!matches?.length?[row(seg(dataStatus.fetching||sportRoundPending.has(key)?" Spieltag wird geladen ...":sportRoundErrors.has(key)?" Abruf fehlgeschlagen.":" Keine Begegnungen verfügbar.","y"))]:[]),
  blankRow(),row(seg(" [Torschützenliste]","c"),'data-act="sport-scorers"',"tap"),
@@ -1678,7 +1679,7 @@ function buildLeaguePage(k,w) {
  else{right=renderTableRight(k,w);tabR="Tabelle";}
  return {left,right,tabL:n===null?"Spieltag":n+". Spieltag",tabR,footer:[{label:"‹ Vorher",act:"round-prev"},{label:"Nächster ›",act:"round-next"},{label:"Tabelle",act:"sport-table"},{label:"200 Sport",act:"go",val:200}]};
 }
-function sportUnavailablePage(title,w){return {left:[barRow(title,w),blankRow(),row(seg(" Noch keine verlässliche Datenquelle.","y")),row(seg(" Keine simulierten Ergebnisse.","dim")),blankRow(),menuRow(200,"Sport Übersicht",w)],right:[barRow("Hinweis",w),blankRow(),row(seg(" Dieser Wettbewerb ist noch offen.","dim"))],tabL:"Wettbewerb",tabR:"Hinweis",footer:[{label:"200 Sport",act:"go",val:200},{label:"210 BL",act:"go",val:210},{label:"235 Pokal",act:"go",val:235},{label:"100 Start",act:"go",val:100}]};}
+function sportUnavailablePage(title,w){return {left:[barRow(title,w),blankRow(),row(seg(" Noch keine verlässliche Datenquelle.","y")),row(seg(" Keine simulierten Ergebnisse.","dim")),blankRow(),menuRow(200,"Sport Übersicht",w)],right:[barRow("Hinweis",w),blankRow(),row(seg(" Dieser Wettbewerb ist noch offen.","dim"))],tabL:"Wettbewerb",tabR:"Hinweis",footer:[{label:"200 Sport",act:"go",val:200},{label:"210 1.BL",act:"go",val:210},{label:"235 Pokal",act:"go",val:235},{label:"100 Start",act:"go",val:100}]};}
 const PAGES = {
   100: w => ({
     left:[blankRow(),row(seg(" KATEGORIEN","y")),blankRow(),sepRow(w),blankRow(),menuRow(200,"Sport & Fußball",w),blankRow(),menuRow(700,"Börse & Finanzen",w),blankRow(),menuRow(710,"Kryptowährungen",w),blankRow(),menuRow(720,"Rohstoffe",w),blankRow(),menuRow(101,"Aktuelles im Überblick",w),blankRow(),menuRow(800,"Info & Seitenverzeichnis",w),blankRow(),sepRow(w),row(seg(" Kategorie wählen oder Seite eingeben.","dim"))],
@@ -1755,7 +1756,7 @@ const PAGES = {
       left, right, tabL: "Hauptmenü", tabR: "Gerade wichtig",
       footer: [
         { label: "200 Sport", act: "go", val: 200 },
-        { label: "210 BL", act: "go", val: 210 },
+        { label: "210 1.BL", act: "go", val: 210 },
         { label: "700 Börse", act: "go", val: 700 },
         { label: "710 Krypto", act: "go", val: 710 }
       ]
@@ -1790,7 +1791,7 @@ const PAGES = {
     ...(matches.length?matches.slice(0,16).map(m=>renderMatchRow(m,w)): [row(seg(dataStatus.fetching?" Daten werden geladen ...":" Keine Pokaldaten verfügbar.","y"))]),
     blankRow(),row(seg(" Offen/Prüfen = nicht bestätigt.","dim")),row(seg(" Abruf: "+(dataStatus.fetchedAt?new Date(dataStatus.fetchedAt).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):"—"),"dim"))];
     const right=state.selectedMatchId&&MATCH_MAP.get(state.selectedMatchId)?renderMatchDetailsRight(state.selectedMatchId,w):[barRow("DFB-Pokal",w),blankRow(),row(seg(" Spiel für Details antippen.","w")),row(seg(" Ergebnisse mit DFB abgleichen:","y")),row('<a href="https://datencenter.dfb.de/competitions/33/seasons/current" target="_blank" rel="noopener noreferrer" style="color:#30f0ff"> Offizielles DFB-Datencenter ↗</a>')];
-    return {left,right,tabL:"Pokalspiele",tabR:"Details",footer:[{label:"200 Sport",act:"go",val:200},{label:"210 Liga",act:"go",val:210},{label:"235 Pokal",act:"go",val:235},{label:"100 Start",act:"go",val:100}]};
+    return {left,right,tabL:"Pokalspiele",tabR:"Details",footer:[{label:"200 Sport",act:"go",val:200},{label:"210 1.BL",act:"go",val:210},{label:"235 Pokal",act:"go",val:235},{label:"100 Start",act:"go",val:100}]};
   },
   240: w => sportUnavailablePage("Nationalmannschaft",w),
   250: w => sportUnavailablePage("Champions League & Turniere",w),
@@ -1963,7 +1964,7 @@ function render() {
     footer: [
       { label: "100 Start", act: "go", val: 100 },
       { label: "200 Sport", act: "go", val: 200 },
-      { label: "210 BL", act: "go", val: 210 },
+      { label: "210 1.BL", act: "go", val: 210 },
       { label: "700 Börse", act: "go", val: 700 }
     ]
   };
