@@ -1,4 +1,4 @@
-# TEXT+ v0.1.0 – Testversion
+# Michatext – digitaler Videotext
 
 Videotext-App für Tablet und Smartphone. Vercel: Repository importieren, Framework Preset „Other“, Root Directory `.`; kein Build-Schritt erforderlich. `index.html` ist die Startseite, `/api/textplus` die serverseitige Datenschnittstelle.
 
@@ -39,3 +39,7 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 ## v0.4.3
 - Crypto: dynamic top five by global market capitalization, identical rank in EUR/USD, global market cap and provider timestamps via CoinGecko with attribution. If unavailable, rank is not fabricated.
 - Native market test adapter `/api/market`: fixed instrument allowlist, Yahoo Finance unofficial chart endpoint, 10-minute caching, symbol/currency checks; for personal evaluation only, not a licensed public market-data service. Source timestamps are shown in details. German and US quote lists load in groups; DAX and Nasdaq-100 requested at home. Actual source coverage and rights must be verified before broader release.
+
+## v0.5.0
+- Product renamed Michatext (previously TEXT+). Repository, URL and API paths intentionally remain stable.
+- Page 100 is a single-column category-only start page in portrait and landscape, without market values or match results. Previous overview moved to page 101 (Aktuelles). Existing category and detail pages unchanged.
