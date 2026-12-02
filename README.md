@@ -52,3 +52,9 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 - 1T: trading-session opening/middle/closing times using provider session metadata and exchange-local timezone; fall back to actual observation span if metadata is absent or not applicable. Future hours remain empty, no extrapolated prices.
 - 1W: actual weekday abbreviations at each trading-day observation.
 - 1J: numeric calendar month labels at their positions on the time axis, with redundant colliding labels at partial edges omitted. Dates in the chart footer identify the period and year.
+
+## v0.5.3
+- Sport P200 ordered by competition: 1. Bundesliga, 2. Bundesliga, 3. Liga, DFB-Pokal, national team and international football. Right pane contains only games scheduled today from available sources, no arbitrary future fixtures.
+- P210/P220/P230: complete matchday and current league table by default, match details only by explicit selection, separate previous/next round controls and on-demand season round API. If the provider's current round has not started yet, open the preceding round when available. Tables remain current, not historical snapshots.
+- P201 kept as a legacy shortcut to the Bundesliga matchday/table (with links to the other leagues), removed from normal navigation. P240/P250 no longer expose simulated results.
+- ARD reference for hierarchy: https://www.ard-text.de/mobil/250 ; existing Michatext numbering intentionally preserved.
