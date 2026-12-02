@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Michatext Videotext v0.5.0</title>
+<title>Michatext Videotext v0.5.1</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -188,10 +188,20 @@
   #tv-body.single {
     grid-template-columns: 1fr;
   }
-  #tv-body.home {justify-items:center;}
-  #tv-body.home .home-pane {width:min(100%,47ch);}
   #tv-body.home .tap {font-weight:700;}
   #tv-body.home .tap:hover {background:#102652;}
+  .home-brand {display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:0.65em;padding:0.8em;}
+  .home-brand svg {display:block;width:94%;max-height:70%;flex-shrink:1;}
+  .home-brand .brand-sub {color:var(--w);font-size:.85em;letter-spacing:.03em;text-align:center;}
+  .home-brand .brand-version {color:var(--dim);font-size:.7em;}
+  .home-mobile {min-height:0;display:flex;flex-direction:column;}
+  .home-mobile .home-brand {height:calc(var(--lh)*8em);flex:0 0 auto;gap:.22em;padding:.35em;}
+  .home-mobile .home-brand svg {height:70%;width:95%;}
+  .home-mobile .home-brand .brand-version {display:none;}
+  .home-mobile .home-category {flex-shrink:0;height:calc(var(--lh)*2em);display:flex;align-items:center;}
+  .home-mobile .home-category .l {width:100%;}
+  .market-chart-plot {height:calc(var(--lh)*11em);flex:0 0 auto;display:block;overflow:hidden;}
+  .market-chart-plot svg {display:block;width:100%;height:100%;}
 
   .pane {
     display: flex;
@@ -528,7 +538,7 @@
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.5.0</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.5.1</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -1674,7 +1684,7 @@ function buildLeaguePage(leagueKey, nextLeaguePage, nextLeagueLabel, w) {
 
 const PAGES = {
   100: w => ({
-    left:[blankRow(),blankRow(),row(seg(pad(" MICHATEXT",w),"c")),row(seg(" Dein digitaler Videotext","dim")),blankRow(),sepRow(w),blankRow(),menuRow(200,"Sport & Fußball",w),blankRow(),menuRow(700,"Börse & Finanzen",w),blankRow(),menuRow(710,"Kryptowährungen",w),blankRow(),menuRow(720,"Rohstoffe",w),blankRow(),menuRow(101,"Aktuelles im Überblick",w),blankRow(),menuRow(800,"Info & Seitenverzeichnis",w),blankRow(),sepRow(w),row(seg(" Kategorie wählen oder Seite eingeben.","dim")),row(seg(" v0.5.0 · Testversion","dim"))],
+    left:[blankRow(),row(seg(" KATEGORIEN","y")),blankRow(),sepRow(w),blankRow(),menuRow(200,"Sport & Fußball",w),blankRow(),menuRow(700,"Börse & Finanzen",w),blankRow(),menuRow(710,"Kryptowährungen",w),blankRow(),menuRow(720,"Rohstoffe",w),blankRow(),menuRow(101,"Aktuelles im Überblick",w),blankRow(),menuRow(800,"Info & Seitenverzeichnis",w),blankRow(),sepRow(w),row(seg(" Kategorie wählen oder Seite eingeben.","dim"))],
     right:[],tabL:"Start",tabR:"",footer:[{label:"200 Sport",act:"go",val:200},{label:"700 Börse",act:"go",val:700},{label:"710 Krypto",act:"go",val:710},{label:"800 Info",act:"go",val:800}]
   }),
   101: w => {
@@ -2065,11 +2075,18 @@ function detectModeAndGrid() {
 }
 
 function padLines(arr) {
-  const out = arr.slice(0, 22);
-  while (out.length < 22) out.push(blankRow());
+  const out=[];let used=0;
+  for(const item of arr){const n=item.includes('class="market-chart-plot"')?11:1;if(used+n>22)break;out.push(item);used+=n;}
+  while(used++<22)out.push(blankRow());
   return out.join("");
 }
 
+function michatextLogo(compact=false){
+ const glyphs={M:["10001","11011","10101","10101","10001","10001","10001"],I:["11111","00100","00100","00100","00100","00100","11111"],C:["01111","10000","10000","10000","10000","10000","01111"],H:["10001","10001","10001","11111","10001","10001","10001"],A:["01110","10001","10001","11111","10001","10001","10001"],T:["11111","00100","00100","00100","00100","00100","00100"],E:["11111","10000","10000","11110","10000","10000","11111"],X:["10001","10001","01010","00100","01010","10001","10001"]};
+ const word=(str,x,y,color)=>{let p="";[...str].forEach((ch,i)=>glyphs[ch].forEach((line,j)=>[...line].forEach((bit,k)=>{if(bit==="1")p+="M"+(x+i*6+k)+" "+(y+j)+"h1v1h-1z";})));return '<path d="'+p+'" fill="'+color+'"/>';};
+ const art=compact?'<svg viewBox="0 0 58 11" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",1,1,"#30f0ff")+word("TEXT",32,1,"#ffee32")+'<path d="M1 10h14" stroke="#ff3333"/><path d="M15 10h14" stroke="#32ff5a"/><path d="M29 10h14" stroke="#ffee32"/><path d="M43 10h14" stroke="#2244ff"/></svg>':'<svg viewBox="0 0 33 23" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",2,1,"#30f0ff")+word("TEXT",5,11,"#ffee32")+'<path d="M2 21h7" stroke="#ff3333" stroke-width="2"/><path d="M9 21h7" stroke="#32ff5a" stroke-width="2"/><path d="M16 21h7" stroke="#ffee32" stroke-width="2"/><path d="M23 21h8" stroke="#2244ff" stroke-width="2"/></svg>';
+ return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.5.1 · Testversion</div></div>';
+}
 function render() {
   const cfg = detectModeAndGrid();
   state.mode = cfg.mode;
@@ -2083,7 +2100,7 @@ function render() {
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
   const demoPage = state.page === 240 || state.page === 250;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.5.0";
+  const sourceTag = demoPage ? " DEMO" : " v0.5.1";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -2106,7 +2123,9 @@ function render() {
 
   // Zeile 1: EINZIGE Kopfzeile
   const clk = clockStr();
-  if (state.mode === "portrait" || state.page===100) {
+  if(state.page===100){
+    headEl.innerHTML=`<span>${seg("P"+label,"y")}</span><span class="w">START</span><span id="clock" class="y">${esc(clk)}</span>`;
+  } else if (state.mode === "portrait") {
     headEl.innerHTML =
       `<span>${seg("P" + label, "y")}${seg(" Michatext" + (demoPage?" DEMO":""), demoPage ? "y" : "c")}</span>` +
       `<span id="clock" class="y">${esc(clk)}</span>`;
@@ -2117,11 +2136,16 @@ function render() {
       `<span id="clock" class="y">${esc(clk)}</span>`;
   }
 
-  // Startseite ist eine einzige ruhige Kategorieübersicht in allen Formaten.
   bodyEl.classList.toggle("home",state.page===100);
   if(state.page===100){
-    bodyEl.classList.add("single");
-    bodyEl.innerHTML=`<div class="pane home-pane">${padLines(spec.left)}</div>`;
+    const mobile=state.mode==="portrait";
+    bodyEl.classList.toggle("single",mobile);
+    if(mobile){
+      const categories=[[200,"Sport & Fußball"],[700,"Börse & Finanzen"],[710,"Kryptowährungen"],[720,"Rohstoffe"],[101,"Aktuelles im Überblick"],[800,"Info & Seitenverzeichnis"]];
+      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.5.1 · Testversion","dim"))+'</div>';
+    }else{
+      bodyEl.innerHTML='<div class="pane">'+padLines(spec.left)+'</div><div class="pane-sep"></div><div class="pane">'+michatextLogo(false)+'</div>';
+    }
   } else if (state.mode === "portrait") {
     bodyEl.classList.add("single");
     const activeRows = state.portraitSide === "right" ? spec.right : spec.left;
@@ -2169,7 +2193,7 @@ function fit() {
   const availW = stageW - padX;
   const availH = stageH - padY;
 
-  const cols = state.page===100?state.paneW:state.mode === "portrait" ? 40 : (state.paneW * 2 + 1);
+  const cols = state.mode === "portrait" ? 40 : (state.paneW * 2 + 1);
   const refW = charW100 * cols;
   const refH = lineH100 * 24;
 
@@ -2182,7 +2206,7 @@ function fit() {
   tvEl.style.width = tvWidth + "px";
 
   // Option 1: Sanftes Breitbild-Strecken (max. 1.15), um verbleibende Ränder zu füllen
-  if (state.page!==100 && state.mode !== "portrait" && tvWidth < availW) {
+  if (state.mode !== "portrait" && tvWidth < availW) {
     const sx = Math.min(1.15, (availW - 4) / tvWidth);
     frameEl.style.transform = sx > 1.01 ? `scaleX(${sx.toFixed(4)})` : "none";
   } else {
@@ -2431,13 +2455,21 @@ function nativeChartRows(symbol,name,w){
  const tabs=["1T","1W","1J"].map(r=>'<span class="tap '+(range===r?'bg-y':'c')+'" data-range="'+r+'">[ '+r+' ]</span>').join("  ");
  const rows=[barRow(name,w),row(seg(" Kurs: "+(a?num(a.price,2):"—"),"c")+seg(a?" "+sgn(a.pct)+"%":"",!a?"dim":a.pct>=0?"g":"r")),row(seg(" Stand: "+(a?.asOf?(a.asOf.includes("T")?new Date(a.asOf).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}):a.asOf):"—"),"dim")),row(seg(" ")+tabs),sepRow(w)];
  if(points.length<2){rows.push(blankRow(),row(seg(nativePending.has(key)?" Kursdaten werden geladen ...":range==="1T"?" Keine echten Intraday-Daten.":" Historie nicht verfügbar.","y")),row(seg(" Es werden keine Werte erfunden.","dim")));return rows;}
- const values=points.map(p=>p.price);const lo=Math.min(...values),hi=Math.max(...values),height=10,width=Math.max(15,w-11);
- // Each visible column represents a real observation, no random points.
- const sampled=Array.from({length:Math.min(width,values.length)},(_,i)=>values[Math.round(i*(values.length-1)/Math.max(1,Math.min(width,values.length)-1))]);
- const color=values.at(-1)>=values[0]?"g":"r";
- const levels=sampled.map(v=>Math.round((v-lo)/Math.max(0.000001,hi-lo)*(height-1)));
- for(let j=height-1;j>=0;j--){const label=j===height-1?num(hi,1):j===0?num(lo,1):"";rows.push(row(seg(padL(label,10),"dim")+seg("│","sep")+seg(levels.map(v=>v>=j?"█":" ").join(""),color)));}
- rows.push(row(seg(" ".repeat(10)+"└"+"─".repeat(sampled.length),"sep")),row(seg(" "+points[0].time.slice(0,10)+" – "+points.at(-1).time.slice(0,10),"dim")),row(seg(" "+(kind==="daily-close"?"Schlusskurse":"Intraday")+" · "+cut(source,w-16),"y")),row(seg(" Zeitraum: "+sgn((values.at(-1)/values[0]-1)*100)+"%","c")));
+ const values=points.map(p=>p.price),lo=Math.min(...values),hi=Math.max(...values);
+ // Full-width plot: original observations at distinct x positions; no fabricated data.
+ const W=480,H=180,L=88,R=15,T=12,B=32,pw=W-L-R,ph=H-T-B;
+ const span=hi-lo,padY=span>0?span*.08:Math.max(Math.abs(hi)*.005,.0001),min=lo-padY,max=hi+padY;
+ const color=values.at(-1)>=values[0]?"#32ff5a":"#ff3333";
+ const x=i=>L+pw*i/(values.length-1),y=v=>T+ph*(max-v)/(max-min);
+ const grid=[0,.5,1].map(f=>{const yy=T+ph*f,v=max-(max-min)*f;return '<path d="M'+L+' '+yy+'H'+(W-R)+'" stroke="#45454d" stroke-dasharray="3 4"/><text x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end" fill="#aaa">'+esc(num(v,hi>=1000?0:hi>=10?1:3))+'</text>';}).join("");
+ const line=values.map((v,i)=>x(i).toFixed(2)+","+y(v).toFixed(2)).join(" ");
+ const labels=range==="1W"?points.map((_,i)=>i):[0,Math.floor((points.length-1)/2),points.length-1];
+ const date=p=>new Intl.DateTimeFormat("de-DE",range==="1T"?{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit"}:{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit"}).format(new Date(p.time));
+ const axis=labels.map(i=>{const xx=x(i);return '<path d="M'+xx+' '+(T+ph)+'v5" stroke="#888"/><text x="'+xx+'" y="'+(H-9)+'" text-anchor="'+(i===0?"start":i===points.length-1?"end":"middle")+'" fill="#aaa">'+esc(date(points[i]))+'</text>';}).join("");
+ const markers=range==="1W"?values.map((v,i)=>'<rect x="'+(x(i)-3)+'" y="'+(y(v)-3)+'" width="6" height="6" fill="'+color+'"/>').join(""):"";
+ const svg='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Historischer Kursverlauf" font-family="monospace" font-size="12">'+grid+'<path d="M'+L+' '+T+'V'+(T+ph)+'H'+(W-R)+'" fill="none" stroke="#777"/><polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round"/>'+markers+axis+'</svg>';
+ rows.push('<div class="market-chart-plot">'+svg+'</div>');
+ rows.push(row(seg(" "+(kind==="daily-close"?"Schlusskurse":"Intraday")+" · "+cut(source,w-16),"y")),row(seg(" Zeitraum: "+sgn((values.at(-1)/values[0]-1)*100)+"%","c")),row(seg(" Tief "+num(lo,2)+"  Hoch "+num(hi,2),"dim")));
  if(symbol==="XETR:DAX"&&a?.sourceUrl&&!cached)rows.push(row('<a href="https://dax.feargreedchart.com" target="_blank" rel="noopener noreferrer" class="c"> Quelle: FearGreedChart / Yahoo ↗</a>'));
  return rows;
 }
