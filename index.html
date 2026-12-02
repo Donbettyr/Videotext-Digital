@@ -517,6 +517,7 @@
   .german-market-toolbar{display:flex;align-items:center;gap:6px;padding:4px;background:#111216;font:12px var(--mono);color:#ffee32;flex-shrink:0}
   .german-market-toolbar select{flex:1;min-width:0;background:#202430;color:#fff;border:1px solid #343b4d;padding:5px;font:inherit}
   .german-market-toolbar button{min-height:28px;padding:3px 6px;font:inherit}
+  .native-chart-tabs{display:flex;gap:4px;padding:3px}.native-chart-tabs .btn{flex:1}.native-chart{display:flex;flex-direction:column;height:calc(100% - 35px);min-height:0;padding:6px;color:#ddd;font:12px var(--mono)}
   body.mode-compact #compact-rail{gap:3px}
   body.mode-compact .rail-btn{min-height:22px}
   body.mode-portrait .pbar-btn{min-width:0}
@@ -2469,6 +2470,7 @@ function mountMarketWidget(){
  const inner=document.createElement("div");inner.className="tradingview-widget-container__widget";host.append(inner);
  const credit=document.createElement("div");credit.className="tradingview-widget-copyright";credit.innerHTML='<a href="https://de.tradingview.com/markets/" target="_blank" rel="noopener noreferrer">Kurse von TradingView</a> · ggf. verzögert';host.append(credit);
  pane.replaceChildren(host);
+ if(german){credit.innerHTML='<a href="https://de.tradingview.com/widget-docs/markets/europe/" target="_blank" rel="noopener noreferrer">TradingView / Xetra</a> · Tagesendkurse möglich';}
  const script=document.createElement("script");script.async=true;
  if(selected&&!left){
  script.src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js";
@@ -2478,6 +2480,34 @@ function mountMarketWidget(){
  script.textContent=JSON.stringify({width:"100%",height:"100%",symbolsGroups:[{name:"Kurse",symbols:group.slice(state.marketOffset||0,(state.marketOffset||0)+13).map(([name,displayName])=>({name,displayName}))}],showSymbolLogo:false,isTransparent:false,colorTheme:"dark",locale:"de"});
  }host.append(script);
  script.onerror=()=>{inner.textContent="Kursdaten derzeit nicht verfügbar. Bitte erneut laden.";inner.style.padding="12px";inner.style.color="#ffee32";};
+ if(german&&selected)tryNativeGerman(host,inner,credit,script,selected);
+}
+const germanHistoryCache=new Map();let germanProviderDisabled=false;
+async function tryNativeGerman(host,inner,credit,script,selected,range="1J"){
+ if(germanProviderDisabled||location.protocol==="file:")return;
+ const symbol=selected[0].split(":")[1],key=symbol+":"+range;
+ try{
+  let d=germanHistoryCache.get(key);
+  if(!d||Date.now()-d.loaded>900000){
+   const response=await fetch("/api/german?symbol="+encodeURIComponent(symbol)+"&range="+range,{signal:AbortSignal.timeout(12000)});
+   if(!response.ok){const e=await response.json().catch(()=>({}));if(e.error==="provider_not_configured")germanProviderDisabled=true;return;}
+   d=await response.json();d.loaded=Date.now();germanHistoryCache.set(key,d);
+  }
+  if(!host.isConnected||d.symbol!==symbol||d.range!==range||!Array.isArray(d.points)||d.points.length<2||d.points.some(p=>!Number.isFinite(p.price)||!Number.isFinite(Date.parse(p.time))))return;
+  const prices=d.points.map(p=>p.price),first=prices[0],last=prices.at(-1),lo=Math.min(...prices),hi=Math.max(...prices),span=Math.max(hi-lo,0.00001);
+  const a=Date.parse(d.points[0].time),b=Date.parse(d.points.at(-1).time);if(b<=a)return;
+  const coords=d.points.map(p=>(12+336*(Date.parse(p.time)-a)/(b-a)).toFixed(2)+","+(138-120*(p.price-lo)/span).toFixed(2)).join(" ");
+  const color=last>=first?"#32ff5a":"#ff3b3b";
+  script.remove();inner.replaceChildren();
+  const bar=document.createElement("div");bar.className="native-chart-tabs";
+  for(const period of ["1T","1W","1J"]){const btn=document.createElement("button");btn.className="btn";btn.textContent=period;btn.setAttribute("aria-pressed",String(period===range));btn.onclick=()=>tryNativeGerman(host,inner,credit,script,selected,period);bar.append(btn);}
+  const panel=document.createElement("div");panel.className="native-chart";
+  const fmt=n=>n.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const dateLabel=t=>new Date(t).toLocaleDateString("de-DE",{timeZone:"Europe/Berlin"});
+  panel.innerHTML='<div style="color:#30f0ff">'+esc(selected[1])+' · '+fmt(last)+' '+(["DAX","MDAX","TDXP","SDXP"].includes(symbol)?"Pkt":"EUR")+'</div><div style="color:'+color+'">'+fmt((last/first-1)*100)+' % im Zeitraum</div><svg viewBox="0 0 360 150" style="width:100%;flex:1;min-height:0" role="img" aria-label="Historischer Kursverlauf"><path d="M12 18H348M12 78H348M12 138H348" stroke="#424650" stroke-dasharray="3 4" fill="none"/><polyline points="'+coords+'" stroke="'+color+'" stroke-width="2" fill="none"/></svg><div>'+fmt(lo)+' – '+fmt(hi)+'</div><div>'+dateLabel(d.points[0].time)+' – '+dateLabel(d.asOf)+'</div>';
+  inner.append(bar,panel);
+  credit.textContent="Leeway · "+(d.kind==="daily-close"?"Schlusskurse, Handelstag ":"Intraday, Stand ")+(d.kind==="daily-close"?dateLabel(d.asOf):new Date(d.asOf).toLocaleString("de-DE",{timeZone:"Europe/Berlin"}));
+ }catch(e){/* retain the officially embedded widget or last displayed period */}
 }
 async function refreshFinance(){
  if(financeStatus.fetching||location.protocol==="file:")return;financeStatus.fetching=true;
