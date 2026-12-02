@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Michatext Videotext v0.6.0</title>
+<title>Michatext Videotext v0.6.1</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -582,7 +582,7 @@
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.6.0</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.6.1</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -1269,6 +1269,8 @@ const state = {
   cursorListKey: null,
   matchCursorId: null,
   goalPage: 0,
+  overviewRoundKey: null,
+  overviewRoundPage: 0,
 
   sportRight: "table",   // "table" | "match" | "scorers"
   selectedMatchId: null,
@@ -1726,6 +1728,39 @@ function buildLeaguePage(k,w) {
  return {left,right,tabL:n===null?"Spieltag":n+". Spieltag",tabR,footer:[{label:"‹ Vorher",act:"round-prev"},{label:"Nächster ›",act:"round-next"},{label:"Tabelle",act:"sport-table"},{label:"200 Sport",act:"go",val:200}]};
 }
 function sportUnavailablePage(title,w){return {left:[barRow(title,w),blankRow(),row(seg(" Noch keine verlässliche Datenquelle.","y")),row(seg(" Keine simulierten Ergebnisse.","dim")),blankRow(),menuRow(200,"Sport Übersicht",w)],right:[barRow("Hinweis",w),blankRow(),row(seg(" Dieser Wettbewerb ist noch offen.","dim"))],tabL:"Wettbewerb",tabR:"Hinweis",footer:[{label:"200 Sport",act:"go",val:200},{label:"210 1.BL",act:"go",val:210},{label:"235 Pokal",act:"go",val:235},{label:"100 Start",act:"go",val:100}]};}
+// Select the round containing the most recent kickoff that is not in the future.
+function latestSportRound(sport,now=Date.now()){
+ let best=null;
+ for(const k of ["bl1","bl2","bl3","dfb"]){
+  const l=sport[k];if(!l)continue;
+  const groups=k==="dfb"?[[l.roundCur,l.matchesCur,l.roundName]]:[[l.roundPrev,l.matchesPrev],[l.roundCur,l.matchesCur],[l.roundNext,l.matchesNext]];
+  for(const [round,raw,roundName] of groups){
+   if(!Array.isArray(raw)||!raw.length)continue;
+   const matches=[...new Map(raw.filter(m=>m&&m.id).map(m=>[m.id,m])).values()].sort((a,b)=>(Date.parse(a.kickoff)||Infinity)-(Date.parse(b.kickoff)||Infinity));
+   const times=matches.map(m=>Date.parse(m.kickoff)).filter(t=>Number.isFinite(t)&&t<=now);
+   if(!times.length)continue;
+   const latest=Math.max(...times);
+   if(!best||latest>best.latest)best={k,name:l.name,round,roundName,season:l.season,matches,latest};
+  }
+ }
+ return best;
+}
+function latestSportRows(w){
+ const selected=latestSportRound(SAMPLE.sport),right=[barRow("Aktueller Fußball-Spieltag",w)];
+ if(!selected){right.push(blankRow(),row(seg(dataStatus.fetching?" Ergebnisse werden geladen ...":" Keine Spieltagsdaten verfügbar.","dim")));return right;}
+ const {k,name,round,roundName,season,matches}=selected,key=[k,season,round].join(":");
+ if(state.overviewRoundKey!==key){state.overviewRoundKey=key;state.overviewRoundPage=0;}
+ const pageSize=14,pages=Math.ceil(matches.length/pageSize),page=Math.max(0,Math.min(pages-1,state.overviewRoundPage||0));
+ const title=name+" · "+(k==="dfb"?(roundName||"Runde "+round):round+". Spieltag");
+ const dates=matches.map(m=>Date.parse(m.kickoff)).filter(Number.isFinite);
+ const fmt=t=>new Date(t).toLocaleDateString("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit"});
+ const first=fmt(Math.min(...dates)),last=fmt(Math.max(...dates));
+ right.push(row(seg(" "+cut(title,w-1),"y")),row(seg(" "+first+(first!==last?" – "+last:""),"dim")),sepRow(w));
+ for(const m of matches.slice(page*pageSize,(page+1)*pageSize))right.push(renderMatchRow(m,w,true,true));
+ if(pages>1)right.push(row(seg(" ")+(page>0?'<span class="tap c" data-act="overview-prev">◀ Vorherige</span>':seg("◀ Vorherige","dim"))+seg(" "+(page+1)+"/"+pages+" ","y")+(page+1<pages?'<span class="tap c" data-act="overview-next">Weitere ▶</span>':seg("Weitere ▶","dim"))));
+ if(dataStatus.error)right.push(row(seg(" Datenabruf teilweise fehlgeschlagen.","y")));
+ return right;
+}
 const PAGES = {
   100: w => ({
     left:[blankRow(),row(seg(" KATEGORIEN","y")),blankRow(),sepRow(w),blankRow(),menuRow(200,"Sport & Fußball",w),blankRow(),menuRow(700,"Börse & Finanzen",w),blankRow(),menuRow(710,"Kryptowährungen",w),blankRow(),menuRow(720,"Rohstoffe",w),blankRow(),menuRow(101,"Aktuelles im Überblick",w),blankRow(),menuRow(800,"Info & Seitenverzeichnis",w),blankRow(),sepRow(w),row(seg(" Kategorie wählen oder Seite eingeben.","dim"))],
@@ -1811,19 +1846,8 @@ const PAGES = {
 
   200: w => {
     const left=[barRow("Sport · Fußball",w),blankRow(),row(seg(" BUNDESLIGEN","y")),menuRow(210,"1. Bundesliga",w),menuRow(220,"2. Bundesliga",w),menuRow(230,"3. Liga",w),blankRow(),row(seg(" NATIONAL","y")),menuRow(235,"DFB-Pokal",w),menuRow(240,"Nationalmannschaft",w),blankRow(),row(seg(" INTERNATIONAL","y")),menuRow(250,"Champions League & Turniere",w),blankRow(),sepRow(w),row(seg(" Spieltag und Tabelle je Wettbewerb.","dim")),menuRow(100,"Startseite",w)];
-    const fmt=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"});
-    const today=fmt.format(new Date());
-    const right=[barRow("Fußball heute",w),row(seg(" "+new Date().toLocaleDateString("de-DE",{timeZone:"Europe/Berlin",weekday:"long",day:"2-digit",month:"2-digit"}),"dim")),blankRow()];
-    let count=0;
-    for(const k of ["bl1","bl2","bl3","dfb"]){
-      const l=SAMPLE.sport[k],all=[...(l.matchesPrev||[]),...(l.matchesCur||[]),...(l.matchesNext||[])];
-      const ms=[...new Map(all.filter(m=>m.kickoff&&Number.isFinite(Date.parse(m.kickoff))&&fmt.format(new Date(m.kickoff))===today).map(m=>[m.id,m])).values()].sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
-      if(ms.length&&right.length<19){right.push(row(seg(" "+l.name,"y")));for(const m of ms){if(right.length>=19)break;right.push(renderMatchRow(m,w,true,true));count++;}}
-    }
-    if(!count)right.push(row(seg(dataStatus.fetching?" Begegnungen werden geladen ...":dataStatus.loaded.size?" Keine erfassten Spiele heute.":" Keine Daten verfügbar.","dim")));
-    right.push(blankRow());
-    if(dataStatus.error)right.push(row(seg(" Datenabruf teilweise fehlgeschlagen.","y")));
-    return {left,right,tabL:"Wettbewerbe",tabR:"Heute",footer:[{label:"210 BL",act:"go",val:210},{label:"220 2. BL",act:"go",val:220},{label:"230 3.Liga",act:"go",val:230},{label:"235 Pokal",act:"go",val:235}]};
+    const right=latestSportRows(w);
+    return {left,right,tabL:"Wettbewerbe",tabR:"Spieltag",footer:[{label:"210 BL",act:"go",val:210},{label:"220 2. BL",act:"go",val:220},{label:"230 3.Liga",act:"go",val:230},{label:"235 Pokal",act:"go",val:235}]};
   },
   201: w => buildLeaguePage("bl1",w),
   210: w => buildLeaguePage("bl1",w),
@@ -1980,7 +2004,7 @@ function michatextLogo(compact=false){
  const glyphs={M:["10001","11011","10101","10101","10001","10001","10001"],I:["11111","00100","00100","00100","00100","00100","11111"],C:["01111","10000","10000","10000","10000","10000","01111"],H:["10001","10001","10001","11111","10001","10001","10001"],A:["01110","10001","10001","11111","10001","10001","10001"],T:["11111","00100","00100","00100","00100","00100","00100"],E:["11111","10000","10000","11110","10000","10000","11111"],X:["10001","10001","01010","00100","01010","10001","10001"]};
  const word=(str,x,y,color)=>{let p="";[...str].forEach((ch,i)=>glyphs[ch].forEach((line,j)=>[...line].forEach((bit,k)=>{if(bit==="1")p+="M"+(x+i*6+k)+" "+(y+j)+"h1v1h-1z";})));return '<path d="'+p+'" fill="'+color+'"/>';};
  const art=compact?'<svg viewBox="0 0 58 11" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",1,1,"#30f0ff")+word("TEXT",32,1,"#ffee32")+'<path d="M1 10h14" stroke="#ff3333"/><path d="M15 10h14" stroke="#32ff5a"/><path d="M29 10h14" stroke="#ffee32"/><path d="M43 10h14" stroke="#2244ff"/></svg>':'<svg viewBox="0 0 33 23" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",2,1,"#30f0ff")+word("TEXT",5,11,"#ffee32")+'<path d="M2 21h7" stroke="#ff3333" stroke-width="2"/><path d="M9 21h7" stroke="#32ff5a" stroke-width="2"/><path d="M16 21h7" stroke="#ffee32" stroke-width="2"/><path d="M23 21h8" stroke="#2244ff" stroke-width="2"/></svg>';
- return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.6.0 · Testversion</div></div>';
+ return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.6.1 · Testversion</div></div>';
 }
 const GENERIC_PICKER_ITEMS=".l[data-go],.l[data-market],.l[data-asset],.l[data-jump-match],.l[data-jump-asset],.l[data-act='market-next']";
 function genericPickerRows(pane){return [...pane.querySelectorAll(GENERIC_PICKER_ITEMS)].filter(el=>el.offsetHeight>0);}
@@ -2020,7 +2044,7 @@ function render() {
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
   const demoPage = false;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.6.0";
+  const sourceTag = demoPage ? " DEMO" : " v0.6.1";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -2066,7 +2090,7 @@ function render() {
     bodyEl.classList.toggle("single",mobile);
     if(mobile){
       const categories=[[200,"Sport & Fußball"],[700,"Börse & Finanzen"],[710,"Kryptowährungen"],[720,"Rohstoffe"],[101,"Aktuelles im Überblick"],[800,"Info & Seitenverzeichnis"]];
-      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w-6)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.6.0 · Testversion","dim"))+'</div>';
+      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w-6)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.6.1 · Testversion","dim"))+'</div>';
     }else{
       bodyEl.innerHTML='<div class="pane">'+padLines(spec.left)+'</div><div class="pane-sep"></div><div class="pane">'+michatextLogo(false)+'</div>';
     }
@@ -2241,7 +2265,7 @@ function travelHistory(dir,pageOnly=false){
 }
 let matchDrag=null;
 const REMOTE_ITEMS="[data-go],[data-match],[data-jump-match],[data-market],[data-asset],[data-jump-asset],[data-range],[data-act]";
-const REMOTE_ACTIONS=new Set(["round-prev","round-next","sport-table","sport-scorers","market-next","market-list","goals-prev","goals-next"]);
+const REMOTE_ACTIONS=new Set(["round-prev","round-next","sport-table","sport-scorers","market-next","market-list","goals-prev","goals-next","overview-prev","overview-next"]);
 function remoteItems(){
  const result=[];
  bodyEl.querySelectorAll(".pane").forEach((pane,paneIndex)=>{
@@ -2403,6 +2427,8 @@ function handleNavigationClick(el){
         if (state.mode === "portrait") state.portraitSide = "right";
         render();
         break;
+      case "overview-prev":state.overviewRoundPage=Math.max(0,state.overviewRoundPage-1);render();break;
+      case "overview-next":state.overviewRoundPage++;render();break;
       case "goals-prev":state.goalPage=Math.max(0,state.goalPage-1);render();break;
       case "goals-next":state.goalPage++;render();break;
       case "round-prev":changeSportRound(-1);break;
