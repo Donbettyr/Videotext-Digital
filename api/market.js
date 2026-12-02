@@ -20,7 +20,17 @@ async function pull(key,range){
  const last=points.at(-1),prev=points.at(-2);
  if(range!=='1T'&&Math.abs(last.price-price)/price>0.015)throw Error('Quote/history mismatch');
  const pct=range==='1T'?null:(price/prev.price-1)*100;
- return {symbol:key,providerSymbol:symbol,range,source:'Yahoo Finance (Test)',exchange:m.exchangeName,currency:m.currency,asOf:new Date(time).toISOString(),price,pct,kind:range==='1T'?'intraday':'daily-close',points:range==='Q'?undefined:points};
+ // Use provider session metadata only for the actual date of the intraday series.
+ const zone=typeof m.exchangeTimezoneName==='string'?m.exchangeTimezoneName:null;
+ let timezone=null,session=null;
+ try{
+  if(zone){const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});timezone=zone;
+   const reg=m.currentTradingPeriod?.regular, start=Number(reg?.start)*1000,end=Number(reg?.end)*1000, first=Date.parse(points[0].time),lastTime=Date.parse(last.time);
+   if(range==='1T'&&Number.isFinite(start)&&Number.isFinite(end)&&end>start&&end-start<=86400000&&fmt.format(new Date(start))===fmt.format(new Date(first))&&first>=start&&lastTime<=end+300000)session={start:new Date(start).toISOString(),end:new Date(end).toISOString()};
+  }
+ }catch(e){timezone=null;session=null;}
+
+ return {symbol:key,providerSymbol:symbol,range,source:'Yahoo Finance (Test)',exchange:m.exchangeName,currency:m.currency,timezone,session,asOf:new Date(time).toISOString(),price,pct,kind:range==='1T'?'intraday':'daily-close',points:range==='Q'?undefined:points};
 }
 async function load(key,range){const k=key+':'+range;const c=cache.get(k);if(c&&Date.now()-c.at<600000)return c.value;if(pending.has(k))return pending.get(k);const p=pull(key,range).then(value=>{cache.set(k,{at:Date.now(),value});return value;}).finally(()=>pending.delete(k));pending.set(k,p);return p;}
 module.exports=async(req,res)=>{
