@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TEXT+ Videotext v0.4.1</title>
+<title>TEXT+ Videotext v0.4.2</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -524,7 +524,7 @@
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>TEXT+</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.4.1</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>TEXT+</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.4.2</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -1081,6 +1081,7 @@ SAMPLE.markets.rates=[["Zinsen","—","—"]];
 const MATCH_MAP = new Map();
 const ASSET_MAP = new Map();
 
+SAMPLE.markets.cryptoUsd=SAMPLE.markets.crypto.map(a=>({...a,id:a.id+"_usd",unit:"USD",price:null,pct:null,source:null,asOf:null,period:null,history:null,historyPoints:null,w52:null}));
 function buildLookups() {
   MATCH_MAP.clear();
   ["bl1", "bl2", "bl3"].forEach(k => {
@@ -1093,7 +1094,7 @@ function buildLookups() {
   SAMPLE.sport.events.matches.forEach(m => MATCH_MAP.set(m.id, { ...m, _league: "events", _ligaName: "Champions League" }));
 
   ASSET_MAP.clear();
-  ["indices", "fx", "daxStocks", "euStocks", "usStocks", "crypto", "commodities"].forEach(k => {
+  ["indices", "fx", "daxStocks", "euStocks", "usStocks", "crypto", "cryptoUsd", "commodities"].forEach(k => {
     SAMPLE.markets[k].forEach(a => {
       if (!ASSET_MAP.has(a.id)) ASSET_MAP.set(a.id, a);
     });
@@ -1218,7 +1219,7 @@ const state = {
   chartRange: "1T"       // "1T" | "1W" | "1J"
 };
 
-const MAIN_SEQ = [100, 200, 201, 210, 220, 230, 235, 240, 250, 700, 701, 702, 703, 710, 711, 715, 716, 717, 718, 720, 800];
+const MAIN_SEQ = [100, 200, 201, 210, 220, 230, 235, 240, 250, 700, 701, 702, 703, 710, 711, 712, 715, 716, 717, 718, 720, 800];
 
 const PAGE_TITLES = {
   100: "ÜBERSICHT",
@@ -1235,6 +1236,7 @@ const PAGE_TITLES = {
   702: "MDAX & EUROPA",
   703: "US-TECH TOP 10",
   710: "KRYPTO IN EUR",
+  712: "KRYPTO IN USD",
   711: "DEUTSCHE INDIZES",
   715: "DEUTSCHE AKTIEN",
   716: "MDAX-AUSWAHL",
@@ -1514,7 +1516,7 @@ function renderAssetChartRight(assetId, w) {
     row(seg(" "+(quote.period||"Nicht verfügbar"),"dim")),
     blankRow(),
     row(seg(" Quelle: "+(quote.source||"Nicht verfügbar"),"y")),
-    row(seg(" Stand: "+(quote.asOf?(quote.asOf.includes("T")?quote.asOf.slice(0,19).replace("T"," ")+" UTC":quote.asOf):"—"),"dim")),
+    row(seg((quote.source==="Kraken"?" Abruf: ":" Stand: ")+(quote.asOf?(quote.asOf.includes("T")?quote.asOf.slice(0,19).replace("T"," ")+" UTC":quote.asOf):"—"),"dim")),
     blankRow()];
   if(quote.history?.length>1){
     const lo=Math.min(...quote.history),hi=Math.max(...quote.history);
@@ -1585,6 +1587,7 @@ function renderAssetListPage(title, list, w) {
     ));
   });
   left.push(blankRow(), row(seg(" Wert antippen für Kursdetails", "dim")));
+  if(state.page===710||state.page===712){left.push(row(seg(" Quelle: Kraken · Spotmarkt","dim")),menuRow(state.page===710?712:710,state.page===710?"US-Dollar-Kurse (USD)":"Euro-Kurse (EUR)",w));}
 
   const r = state.chartRange;
   const active = ASSET_MAP.get(state.selectedAssetId) || list[0];
@@ -1594,10 +1597,10 @@ function renderAssetListPage(title, list, w) {
     tabL: title.split(" ")[0],
     tabR: active.name + " Details",
     footer: [
-      { label: "701 DAX", act: "go", val: 701 },
-      { label: "710 Krypto", act: "go", val: 710 },
+      { label: "710 EUR", act: "go", val: 710 },
+      { label: "712 USD", act: "go", val: 712 },
       { label: "720 Rohstoffe", act: "go", val: 720 },
-      { label: "700 Indizes", act: "go", val: 700 }
+      { label: "700 Börse", act: "go", val: 700 }
     ]
   };
 }
@@ -1915,7 +1918,7 @@ const PAGES = {
   },
 
   700: w => {
-    const left=[barRow("Börse & Finanzen",w),blankRow(),menuRow(711,"Deutsche Indizes",w),menuRow(715,"Deutsche Aktien",w),menuRow(716,"MDAX-Auswahl",w),menuRow(717,"TecDAX-Auswahl",w),menuRow(718,"SDAX-Auswahl",w),menuRow(702,"Europa",w),menuRow(703,"US-Tech",w),menuRow(710,"Krypto",w),menuRow(720,"Rohstoffe",w),blankRow(),row(seg(" DEUTSCHE INDIZES","y")), ...widgetGroups[711].map(([symbol,name])=>nativeMarketRow(symbol,name,w,'data-go="711"'))];
+    const left=[barRow("Börse & Finanzen",w),blankRow(),menuRow(711,"Deutsche Indizes",w),menuRow(715,"Deutsche Aktien",w),menuRow(716,"MDAX-Auswahl",w),menuRow(717,"TecDAX-Auswahl",w),menuRow(718,"SDAX-Auswahl",w),menuRow(702,"Europa",w),menuRow(703,"US-Tech",w),menuRow(710,"Krypto EUR",w),menuRow(712,"Krypto USD",w),menuRow(720,"Rohstoffe",w),blankRow(),row(seg(" DEUTSCHE INDIZES","y")), ...widgetGroups[711].map(([symbol,name])=>nativeMarketRow(symbol,name,w,'data-go="711"'))];
     const right=state.selectedAssetId&&ASSET_MAP.has(state.selectedAssetId)?renderAssetChartRight(state.selectedAssetId,w):[barRow("EZB-Referenzkurse",w),row(seg(" Währung"+padL("Kurs",w-9),"y")),...SAMPLE.markets.fx.map(a=>row(seg(" "+pad(a.name,w-21),"w")+seg(padL(fmtPrice(a),11),"c")+seg(padL(Number.isFinite(a.pct)?sgn(a.pct)+"%":"—",9),a.pct==null?"dim":a.pct>=0?"g":"r"),'data-asset="'+a.id+'"',"tap")),blankRow(),row(seg(" EZB · tägliche Referenzkurse","dim")),row(seg(" Stand: "+(SAMPLE.markets.fx[0].asOf||"—"),"dim"))];
     return {left,right,tabL:"Börse",tabR:"Devisen",footer:[{label:"711 Indizes",act:"go",val:711},{label:"715 Aktien",act:"go",val:715},{label:"703 US-Tech",act:"go",val:703},{label:"710 Krypto",act:"go",val:710}]};
   },
@@ -1923,6 +1926,7 @@ const PAGES = {
   702: w => marketPage("Europa", w),
   703: w => marketPage("US-Tech", w),
   710: w => renderAssetListPage("Krypto in EUR", SAMPLE.markets.crypto, w),
+  712: w => renderAssetListPage("Krypto in USD", SAMPLE.markets.cryptoUsd, w),
   711: w => marketPage("Deutsche Indizes",w),
   715: w => marketPage("Deutsche Aktien (Auswahl)",w),
   716: w => marketPage("MDAX-nahe Auswahl",w),
@@ -1949,6 +1953,7 @@ const PAGES = {
       menuRow(702, "MDAX & Europa", w),
       menuRow(703, "US-Tech Top 10", w),
       menuRow(710, "Krypto in EUR", w),
+      menuRow(712, "Krypto in USD", w),
       menuRow(720, "Rohstoffe", w)
     ],
     right: [
@@ -2057,7 +2062,7 @@ function render() {
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
   const demoPage = state.page === 240 || state.page === 250;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.4.1";
+  const sourceTag = demoPage ? " DEMO" : " v0.4.2";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -2178,7 +2183,10 @@ function closeOverlay() {
 }
 
 function go(p) {
+  const oldPage=state.page;
   state.page = Number(p);
+  if(oldPage===710&&state.page===712&&state.selectedAssetId)state.selectedAssetId=state.selectedAssetId.replace(/_usd$/,"")+"_usd";
+  if(oldPage===712&&state.page===710&&state.selectedAssetId)state.selectedAssetId=state.selectedAssetId.replace(/_usd$/,"");
   state.typed = "";
   state.portraitSide = "left";
   state.marketSymbol=null; state.marketOffset=0; state.chartRange="1T";
@@ -2425,9 +2433,9 @@ async function loadNativeHistory(force=false){
 async function refreshFinance(){
  if(financeStatus.fetching||location.protocol==="file:")return;financeStatus.fetching=true;
  try{const r=await fetch("/api/finance",{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error("Abruf");const d=await r.json();financeStatus.errors=d.errors||[];financeStatus.loaded=true;
- for(const k of ["fx","crypto","indices","daxStocks"])for(const a of SAMPLE.markets[k]){const q=d.quotes?.[a.id];Object.assign(a,{price:null,pct:null,source:null,asOf:null,period:null,history:null,historyPoints:null});if(q&&Number.isFinite(q.price))Object.assign(a,q);}
+ for(const k of ["fx","crypto","cryptoUsd","indices","daxStocks"])for(const a of SAMPLE.markets[k]){const q=d.quotes?.[a.id];Object.assign(a,{price:null,pct:null,source:null,asOf:null,period:null,history:null,historyPoints:null});if(q&&Number.isFinite(q.price))Object.assign(a,q);}
  buildLookups();
- }catch(e){financeStatus.errors=["Abruf"];for(const k of ["fx","crypto","indices","daxStocks"])for(const a of SAMPLE.markets[k])Object.assign(a,{price:null,pct:null,source:null,asOf:null,history:null,historyPoints:null});}
+ }catch(e){financeStatus.errors=["Abruf"];for(const k of ["fx","crypto","cryptoUsd","indices","daxStocks"])for(const a of SAMPLE.markets[k])Object.assign(a,{price:null,pct:null,source:null,asOf:null,history:null,historyPoints:null});}
  finally{financeStatus.fetching=false;if(state.page===100||state.page>=700)render();}
 }
 const launch=document.getElementById("launch-screen");
