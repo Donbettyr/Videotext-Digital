@@ -89,3 +89,6 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 - P705: seven international indices; missing European equity symbols added. German lists remain selections rather than certified index compositions.
 - P240/P250: Germany national fixtures and current Champions League round from OpenLigaDB community data; no claim of official or full coverage. P200 includes both when available.
 - Crypto top five and aggregate: CoinGecko primary, CoinPaprika fallback; fallback EUR total marked as converted. No simulated data. Existing UI retained. Provider access, freshness and rights remain limitations.
+
+## v0.6.3
+- Selectable lists have a default highlighted item. Dragging or tapping the left list only highlights; the green Fastext key (Auswählen) confirms. Selection persists across data refreshes by item identity. League tables remain accessible via yellow and the existing table/scorer controls. In portrait market charts, green advances to the next instrument, yellow returns to the preceding instrument, preserving chart period and crossing list pagination without adding page history entries. Chart periods remain directly inside the chart. Syntax and selection/confirmation/pagination smoke tests passed; visual device test pending.
