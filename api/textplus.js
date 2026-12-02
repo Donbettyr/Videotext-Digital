@@ -1,6 +1,6 @@
 // OpenLigaDB data (ODbL 1.0): https://www.openligadb.de/lizenz
 const BASE='https://api.openligadb.de/';
-const leagues={bl1:'1. Bundesliga',bl2:'2. Bundesliga',bl3:'3. Liga'};
+const leagues={bl1:'1. Bundesliga',bl2:'2. Bundesliga',bl3:'3. Liga',dfb:'DFB-Pokal'};
 async function get(path){const r=await fetch(BASE+path,{signal:AbortSignal.timeout(8000),headers:{Accept:'application/json'}});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
 const text=(v)=>typeof v==='string'?v:'';
 function match(m,k){
@@ -19,7 +19,30 @@ function match(m,k){
  if(!Number.isSafeInteger(m.matchID))throw Error('Match-ID fehlt');
  return {id:k+'-'+m.matchID,home:text(m.team1?.teamName),away:text(m.team2?.teamName),homeS:text(m.team1?.shortName||m.team1?.teamName),awayS:text(m.team2?.shortName||m.team2?.teamName),score,ht:valid(half)?half.pointsTeam1+':'+half.pointsTeam2:'',status:m.matchIsFinished?'Ende':+d<=Date.now()?'Offen':date,live:false,stadion:text(m.location?.locationStadium),events:goals.map(g=>[Number.isFinite(g.matchMinute)?g.matchMinute+"'":'?',g.scoreTeam1+':'+g.scoreTeam2,text(g.goalGetterName), 'c'])};
 }
+async function cup(){
+ const now=new Date(),season=now.getUTCMonth()>=6?now.getUTCFullYear():now.getUTCFullYear()-1;
+ const all=await get('getmatchdata/dfb/'+season);
+ if(!Array.isArray(all)||!all.length)throw Error('Pokal fehlt');
+ const groups=new Map();
+ for(const m of all){const g=m.group?.groupOrderID;if(Number.isInteger(g)){if(!groups.has(g))groups.set(g,[]);groups.get(g).push(m);}}
+ const rounds=[...groups].sort((a,b)=>a[0]-b[0]);
+ const started=rounds.filter(([g,ms])=>ms.some(m=>Date.parse(m.matchDateTimeUTC||m.matchDateTime)<=Date.now()));
+ const [round,ms]=started.at(-1)||rounds[0]||[];
+ if(!ms?.length)throw Error('Pokalrunde fehlt');
+ const matches=ms.sort((a,b)=>Date.parse(a.matchDateTimeUTC)-Date.parse(b.matchDateTimeUTC)).map(m=>{
+  const v=match(m,'dfb'); const results=Array.isArray(m.matchResults)?m.matchResults:[];
+  const final=results.find(r=>r.resultTypeID===2)||results.find(r=>/end/i.test(r.resultName||''));
+  if(m.matchIsFinished&&(!final||!Number.isFinite(final.pointsTeam1)||!Number.isFinite(final.pointsTeam2))){v.score='-:-';v.status='Prüfen';}
+  if(!m.matchIsFinished){v.status=Date.parse(m.matchDateTimeUTC||m.matchDateTime)<=Date.now()?'Offen':v.status;}
+  if(m.matchIsFinished&&final&&/elfmeter/i.test(final.resultName||''))v.status='i.E.';
+  if(m.matchIsFinished&&final&&/verlängerung/i.test(final.resultName||''))v.status='n.V.';
+  v.kickoff=m.matchDateTimeUTC;v.updatedAt=m.lastUpdateDateTime||null;
+  return v;
+ });
+ return {name:'DFB-Pokal',season,roundCur:round,roundName:ms[0].group?.groupName||'Runde '+round,matchesCur:matches,matchesNext:[],table:[],scorers:[]};
+}
 async function league(k,name){
+ if(k==='dfb')return cup();
  const cur=await get('getmatchdata/'+k);
  if(!Array.isArray(cur)||!cur.length)throw Error('Kein Spieltag');
  const season=Number(cur[0].leagueSeason),round=Number(cur[0].group?.groupOrderID);
