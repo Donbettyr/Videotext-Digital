@@ -1502,7 +1502,7 @@ function renderAssetChartRight(assetId, w) {
     row(seg(" "+(quote.period||"Nicht verfügbar"),"dim")),
     blankRow(),
     row(seg(" Quelle: "+(quote.source||"Nicht verfügbar"),"y")),
-    row(seg(" Stand: "+(quote.asOf?quote.asOf.slice(0,19).replace("T"," "):"—"),"dim")),
+    row(seg(" Stand: "+(quote.asOf?(quote.asOf.includes("T")?quote.asOf.slice(0,19).replace("T"," ")+" UTC":quote.asOf):"—"),"dim")),
     blankRow()];
   if(quote.history?.length>1){
     const lo=Math.min(...quote.history),hi=Math.max(...quote.history);
@@ -1572,7 +1572,7 @@ function renderAssetListPage(title, list, w) {
       "tap" + (sel ? " sel" : "")
     ));
   });
-  left.push(blankRow(), row(seg(" Wert antippen -> Teletext-Chart rechts", "dim")));
+  left.push(blankRow(), row(seg(" Wert antippen für Kursdetails", "dim")));
 
   const r = state.chartRange;
   const active = ASSET_MAP.get(state.selectedAssetId) || list[0];
@@ -1580,11 +1580,11 @@ function renderAssetListPage(title, list, w) {
     left,
     right: renderAssetChartRight(state.selectedAssetId, w),
     tabL: title.split(" ")[0],
-    tabR: active.name + " Chart",
+    tabR: active.name + " Details",
     footer: [
-      { label: (r === "1T" ? "• " : "") + "1T Verlauf", act: "range", val: "1T" },
-      { label: (r === "1W" ? "• " : "") + "1W Verlauf", act: "range", val: "1W" },
-      { label: (r === "1J" ? "• " : "") + "1J Verlauf", act: "range", val: "1J" },
+      { label: "701 DAX", act: "go", val: 701 },
+      { label: "710 Krypto", act: "go", val: 710 },
+      { label: "720 Rohstoffe", act: "go", val: 720 },
       { label: "700 Indizes", act: "go", val: 700 }
     ]
   };
@@ -1951,11 +1951,11 @@ const PAGES = {
     };
   },
 
-  701: w => renderAssetListPage("DAX-Aktien (EUR)", SAMPLE.markets.daxStocks, w),
-  702: w => renderAssetListPage("MDAX & Europa", SAMPLE.markets.euStocks, w),
-  703: w => renderAssetListPage("US-Tech Top 10 (USD)", SAMPLE.markets.usStocks, w),
+  701: w => marketPage("DAX-Aktien", w),
+  702: w => marketPage("Europa", w),
+  703: w => marketPage("US-Tech", w),
   710: w => renderAssetListPage("Krypto in EUR", SAMPLE.markets.crypto, w),
-  720: w => renderAssetListPage("Rohstoffe (USD)", SAMPLE.markets.commodities, w),
+  720: w => marketPage("Rohstoffe", w),
 
   800: w => ({
     left: [
@@ -1990,8 +1990,8 @@ const PAGES = {
       row(seg(" roten Taste geht es zur Tabelle.", "w")),
       blankRow(),
       row(seg(" BÖRSE & CHARTS (700–720)", "y")),
-      row(seg(" Tipp auf eine Aktie zeigt rechts", "w")),
-      row(seg(" den Teletext-Chart (1T / 1W / 1J).", "w")),
+      row(seg(" Aktien: TradingView-Kurslisten.", "w")),
+      row(seg(" Krypto: Kraken, Währungen: EZB.", "w")),
       blankRow(),
       row(seg(" DATEN: OpenLigaDB / ODbL 1.0", "g")),
       row(seg(" www.openligadb.de/lizenz", "dim")),
@@ -2207,7 +2207,7 @@ function closeOverlay() {
 function go(p) {
   state.page = Number(p);
   state.typed = "";
-  state.portraitSide = "left";
+  state.portraitSide = [701,702,703,720].includes(state.page) ? "right" : "left";
   state.sportRight = "table";
   state.selectedMatchId = null;
   state.nextRound = false;
@@ -2395,6 +2395,9 @@ const widgetGroups={
   703:[["NASDAQ:NVDA","NVIDIA"],["NASDAQ:AAPL","Apple"],["NASDAQ:MSFT","Microsoft"],["NASDAQ:GOOGL","Alphabet"],["NASDAQ:AMZN","Amazon"],["NASDAQ:META","Meta"],["NASDAQ:TSLA","Tesla"],["NASDAQ:AVGO","Broadcom"],["NASDAQ:AMD","AMD"],["NASDAQ:NFLX","Netflix"]],
   720:[["OANDA:XAUUSD","Gold (Spot)"],["OANDA:XAGUSD","Silber (Spot)"],["OANDA:XPTUSD","Platin (Spot)"],["TVC:UKOIL","Brent"],["TVC:USOIL","WTI"],["NYMEX:NG1!","Erdgas Futures"],["COMEX:HG1!","Kupfer Futures"],["ICEUS:KC1!","Kaffee Futures"],["CBOT:ZW1!","Weizen Futures"]]
 };
+function marketPage(title,w){
+ return {left:[barRow(title,w),blankRow(),row(seg(" KURSE: TradingView","c")),row(seg(" Je nach Börse ggf. verzögert.","dim")),row(seg(" Originalwährung des Handelsplatzes.","dim")),blankRow(),menuRow(700,"Indizes / Währungen",w),menuRow(701,"DAX-Aktien",w),menuRow(702,"Europa",w),menuRow(703,"US-Tech",w),menuRow(710,"Krypto",w),menuRow(720,"Rohstoffe",w),blankRow(),row(seg(" Spot / CFD / Futures siehe Symbol.","dim"))],right:[barRow("Kursliste",w),row(seg(" Daten werden geladen ...","dim"))],tabL:"Übersicht",tabR:"Kurse",footer:[{label:"700 Indizes",act:"go",val:700},{label:"701 DAX",act:"go",val:701},{label:"702 Europa",act:"go",val:702},{label:"703 US-Tech",act:"go",val:703}]};
+}
 function mountMarketWidget(){
   const group=widgetGroups[state.page];if(!group)return;
   const left=state.page===700;
