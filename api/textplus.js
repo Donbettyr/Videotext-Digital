@@ -36,6 +36,16 @@ async function cup(){
   if(!m.matchIsFinished){v.status=Date.parse(m.matchDateTimeUTC||m.matchDateTime)<=Date.now()?'Offen':v.status;}
   if(m.matchIsFinished&&final&&/elfmeter/i.test(final.resultName||''))v.status='i.E.';
   if(m.matchIsFinished&&final&&/verlängerung/i.test(final.resultName||''))v.status='n.V.';
+  // A regulation-time result is not necessarily the final cup result.
+  // Never publish contradictory final scores as confirmed.
+  const late=(m.goals||[]).filter(g=>Number(g.matchMinute)>90);
+  const lastGoal=(m.goals||[]).at(-1);
+  const goalScore=lastGoal&&Number.isFinite(lastGoal.scoreTeam1)&&Number.isFinite(lastGoal.scoreTeam2)?lastGoal.scoreTeam1+':'+lastGoal.scoreTeam2:null;
+  if(m.matchIsFinished && (v.score.split(':')[0]===v.score.split(':')[1] || (goalScore&&v.score!==goalScore&&!/elfmeter/i.test(final?.resultName||'')))){
+    const extra=results.find(r=>/verlängerung|elfmeter/i.test(r.resultName||'')&&Number.isFinite(r.pointsTeam1)&&Number.isFinite(r.pointsTeam2)&&r.pointsTeam1!==r.pointsTeam2);
+    if(extra && (!goalScore||goalScore===extra.pointsTeam1+':'+extra.pointsTeam2||/elfmeter/i.test(extra.resultName||''))){v.score=extra.pointsTeam1+':'+extra.pointsTeam2;v.status=/elfmeter/i.test(extra.resultName||'')?'i.E.':'n.V.';}
+    else {v.score='-:-';v.status='Prüfen';v.events=[];}
+  }
   v.kickoff=m.matchDateTimeUTC;v.updatedAt=m.lastUpdateDateTime||null;
   return v;
  });
