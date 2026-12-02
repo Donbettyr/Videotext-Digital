@@ -65,3 +65,6 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 
 ## v0.5.5
 - Matchday lists on P201/P210/P220/P230 and cup P235: vertical discrete selection rail beside matches, preview highlight during drag, commit details on release; cancellation does not open a new match. Existing direct tapping and remote navigation remain. Portrait opens the details tab on commit. Table/scorer buttons below league matches; no simulated cup table. Pointer coordinate mapping and release-only selection smoke tested with simulated rows. Browser touch test pending.
+
+## v0.5.6
+- Match details: home team, centered score and away team on one row; half-time/status below. Chronological goals with their running score centered and scorer on the credited team's side, based on the change in score, not guessed player identity. Ambiguous goal sequences marked. More than ten goals can be paged. Stadium, kickoff and other available metadata separated at the bottom. Syntax and mixed home/away goal layout smoke tested with synthetic fixture data.
