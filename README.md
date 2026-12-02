@@ -73,3 +73,6 @@ JavaScript-Syntax und API-Mapping/Cache mit simulierten Antworten lokal geprüft
 - Replaced visible up/OK/down controls in all four remote layouts with back/forward history. View snapshots include page, selected match, table/scorers, matchday, asset, chart interval and portrait tab; live data is not stored. Multiple back/forward steps and branch truncation smoke tested. Swipes still move between page numbers, keyboard navigation remains accessible.
 - Larger match rail (36–64 CSS px) and multi-row draggable grip with grab-offset preservation; match rows adapt to available space. Release commits a single history entry. Slider travel/endpoints smoke tested. Actual mobile touch/visual test still pending.
 - Includes v0.5.6 single-row scoreboard and team-aligned goals, stadium at bottom. Picture-in-picture from another app is outside Michatext's control.
+
+## v0.5.9
+- Unified selection rail on left-side menus and market lists (including P100 and P200), in addition to the existing match picker. A generous invisible touch target and small row-aligned marker preserve teletext styling. Nonselectable headings and blank rows are skipped; release opens the chosen entry. Right-side detail panes remain unchanged. Syntax and uneven row spacing selection smoke tested; visual device test pending.
