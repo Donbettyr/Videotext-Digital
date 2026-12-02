@@ -1229,6 +1229,7 @@ const state = {
   totalCols: 84,         // 40 | 84 | 96
   portraitSide: "left",
   cursorKey: null,
+  cursorListKey: null,
 
   sportRight: "table",   // "table" | "match" | "scorers"
   selectedMatchId: null,
@@ -2086,7 +2087,7 @@ function closeOverlay() {
 }
 
 function go(p) {
-  state.cursorKey=null;
+  state.cursorKey=null;state.cursorListKey=null;
   const oldPage=state.page;
   state.page = Number(p);
   if(oldPage===710&&state.page===712&&state.selectedAssetId)state.selectedAssetId=state.selectedAssetId.replace(/_usd$/,"")+"_usd";
@@ -2156,7 +2157,7 @@ function moveRemoteCursor(dir){
  if(ovPad.classList.contains("open")||!launch.hidden)return;
  // On a detail view in portrait, return to its list before selecting the next item.
  if(state.mode==="portrait"&&state.page!==100&&state.portraitSide==="right"){
-  state.portraitSide="left";state.cursorKey=null;render();
+  state.portraitSide="left";state.cursorKey=state.cursorListKey;render();
  }
  const items=remoteItems();if(!items.length)return;
  let index=items.findIndex(i=>i.key===state.cursorKey);
@@ -2165,7 +2166,7 @@ function moveRemoteCursor(dir){
   const primary=items.findIndex(i=>i.el.dataset.match||i.el.dataset.market||i.el.dataset.asset);
   index=dir>0?(primary>=0?primary:0):items.length-1;
  }else index=(index+dir+items.length)%items.length;
- state.cursorKey=items[index].key;restoreRemoteCursor();
+ state.cursorKey=items[index].key;if(state.mode==="portrait"&&state.portraitSide==="left")state.cursorListKey=state.cursorKey;restoreRemoteCursor();
 }
 function activateRemoteCursor(){
  if(ovPad.classList.contains("open")||!launch.hidden)return;
@@ -2176,7 +2177,7 @@ function activateRemoteCursor(){
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-market], [data-go], [data-match], [data-jump-match], [data-asset], [data-jump-asset], [data-range], [data-d], [data-step], [data-act]");
   if (!el) return;
-  if(bodyEl.contains(el)){const item=remoteItems().find(i=>i.el===el);if(item){state.cursorKey=item.key;restoreRemoteCursor();}}
+  if(bodyEl.contains(el)){const item=remoteItems().find(i=>i.el===el);if(item){state.cursorKey=item.key;if(state.mode==="portrait"&&state.portraitSide==="left")state.cursorListKey=item.key;restoreRemoteCursor();}}
 
   if (el.dataset.market) {state.marketSymbol=el.dataset.market;state.chartRange="1T";if(state.mode==="portrait")state.portraitSide="right";render(); loadNativeHistory();} else if (el.dataset.go) {
     go(el.dataset.go);
@@ -2250,7 +2251,7 @@ document.addEventListener("click", e => {
   }
 });
 
-ptabL.onclick = () => { state.cursorKey=null;state.portraitSide = "left"; render(); };
+ptabL.onclick = () => { state.cursorKey=state.cursorListKey;state.portraitSide = "left"; render(); };
 ptabR.onclick = () => { state.cursorKey=null;state.portraitSide = "right"; render(); };
 
 // Tastatursteuerung
