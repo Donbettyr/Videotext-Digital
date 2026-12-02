@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Michatext Videotext v0.5.1</title>
+<title>Michatext Videotext v0.5.2</title>
 <meta name="theme-color" content="#111216">
 <link rel="manifest" href="/manifest.webmanifest">
 <style>
@@ -538,7 +538,7 @@
 </style>
 </head>
 <body class="mode-tablet">
-<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.5.1</small></div></div>
+<div id="launch-screen" hidden><div class="launch-panel"><h1>Michatext</h1><p>Dein digitaler Videotext</p><button class="btn accent" id="start-full"><svg class="full-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg> &nbsp; Im Vollbild starten</button><button class="btn muted" id="start-normal">Ohne Vollbild starten</button><div id="full-msg" role="status"></div><small>v0.5.2</small></div></div>
 <div id="shell">
   <!-- HAUPTBEREICH: EIN EINZIGER TELETEXT-SCREEN -->
   <div id="main">
@@ -2085,7 +2085,7 @@ function michatextLogo(compact=false){
  const glyphs={M:["10001","11011","10101","10101","10001","10001","10001"],I:["11111","00100","00100","00100","00100","00100","11111"],C:["01111","10000","10000","10000","10000","10000","01111"],H:["10001","10001","10001","11111","10001","10001","10001"],A:["01110","10001","10001","11111","10001","10001","10001"],T:["11111","00100","00100","00100","00100","00100","00100"],E:["11111","10000","10000","11110","10000","10000","11111"],X:["10001","10001","01010","00100","01010","10001","10001"]};
  const word=(str,x,y,color)=>{let p="";[...str].forEach((ch,i)=>glyphs[ch].forEach((line,j)=>[...line].forEach((bit,k)=>{if(bit==="1")p+="M"+(x+i*6+k)+" "+(y+j)+"h1v1h-1z";})));return '<path d="'+p+'" fill="'+color+'"/>';};
  const art=compact?'<svg viewBox="0 0 58 11" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",1,1,"#30f0ff")+word("TEXT",32,1,"#ffee32")+'<path d="M1 10h14" stroke="#ff3333"/><path d="M15 10h14" stroke="#32ff5a"/><path d="M29 10h14" stroke="#ffee32"/><path d="M43 10h14" stroke="#2244ff"/></svg>':'<svg viewBox="0 0 33 23" role="img" aria-label="Michatext" shape-rendering="crispEdges">'+word("MICHA",2,1,"#30f0ff")+word("TEXT",5,11,"#ffee32")+'<path d="M2 21h7" stroke="#ff3333" stroke-width="2"/><path d="M9 21h7" stroke="#32ff5a" stroke-width="2"/><path d="M16 21h7" stroke="#ffee32" stroke-width="2"/><path d="M23 21h8" stroke="#2244ff" stroke-width="2"/></svg>';
- return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.5.1 · Testversion</div></div>';
+ return '<div class="home-brand">'+art+'<div class="brand-sub">Dein digitaler Videotext</div><div class="brand-version">v0.5.2 · Testversion</div></div>';
 }
 function render() {
   const cfg = detectModeAndGrid();
@@ -2100,7 +2100,7 @@ function render() {
   const label = state.typed ? state.typed.padEnd(3, "_") : String(state.page);
   const demoPage = state.page === 240 || state.page === 250;
   const title = PAGE_TITLES[state.page] || "SEITE " + state.page;
-  const sourceTag = demoPage ? " DEMO" : " v0.5.1";
+  const sourceTag = demoPage ? " DEMO" : " v0.5.2";
 
   const gen = PAGES[state.page];
   const spec = gen ? gen(w) : {
@@ -2142,7 +2142,7 @@ function render() {
     bodyEl.classList.toggle("single",mobile);
     if(mobile){
       const categories=[[200,"Sport & Fußball"],[700,"Börse & Finanzen"],[710,"Kryptowährungen"],[720,"Rohstoffe"],[101,"Aktuelles im Überblick"],[800,"Info & Seitenverzeichnis"]];
-      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.5.1 · Testversion","dim"))+'</div>';
+      bodyEl.innerHTML='<div class="pane home-mobile">'+michatextLogo(true)+categories.map(([p,t])=>'<div class="home-category">'+menuRow(p,t,w)+'</div>').join("")+row(seg(" Kategorie wählen oder Seite eingeben.","dim"))+row(seg(" v0.5.2 · Testversion","dim"))+'</div>';
     }else{
       bodyEl.innerHTML='<div class="pane">'+padLines(spec.left)+'</div><div class="pane-sep"></div><div class="pane">'+michatextLogo(false)+'</div>';
     }
@@ -2460,16 +2460,44 @@ function nativeChartRows(symbol,name,w){
  const W=480,H=180,L=88,R=15,T=12,B=32,pw=W-L-R,ph=H-T-B;
  const span=hi-lo,padY=span>0?span*.08:Math.max(Math.abs(hi)*.005,.0001),min=lo-padY,max=hi+padY;
  const color=values.at(-1)>=values[0]?"#32ff5a":"#ff3333";
- const x=i=>L+pw*i/(values.length-1),y=v=>T+ph*(max-v)/(max-min);
+ // The day uses real elapsed time within the provider's trading session;
+ // the week uses trading-day positions, the year uses calendar time.
+ const zone=cached?.timezone||"Europe/Berlin";
+ const times=points.map(p=>Date.parse(p.time));
+ let start=times[0],end=times.at(-1),hasSession=false;
+ if(range==="1T"&&cached?.session){
+   const open=Date.parse(cached.session.start),close=Date.parse(cached.session.end);
+   if(Number.isFinite(open)&&Number.isFinite(close)&&open<=start&&close>=end&&close>open){start=open;end=close;hasSession=true;}
+ }
+ const tx=t=>L+pw*(t-start)/Math.max(1,end-start);
+ const x=i=>range==="1W"?L+pw*i/(values.length-1):tx(times[i]);
+ const y=v=>T+ph*(max-v)/(max-min);
  const grid=[0,.5,1].map(f=>{const yy=T+ph*f,v=max-(max-min)*f;return '<path d="M'+L+' '+yy+'H'+(W-R)+'" stroke="#45454d" stroke-dasharray="3 4"/><text x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end" fill="#aaa">'+esc(num(v,hi>=1000?0:hi>=10?1:3))+'</text>';}).join("");
  const line=values.map((v,i)=>x(i).toFixed(2)+","+y(v).toFixed(2)).join(" ");
- const labels=range==="1W"?points.map((_,i)=>i):[0,Math.floor((points.length-1)/2),points.length-1];
- const date=p=>new Intl.DateTimeFormat("de-DE",range==="1T"?{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit"}:{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit"}).format(new Date(p.time));
- const axis=labels.map(i=>{const xx=x(i);return '<path d="M'+xx+' '+(T+ph)+'v5" stroke="#888"/><text x="'+xx+'" y="'+(H-9)+'" text-anchor="'+(i===0?"start":i===points.length-1?"end":"middle")+'" fill="#aaa">'+esc(date(points[i]))+'</text>';}).join("");
+ const timeFmt=new Intl.DateTimeFormat("de-DE",{timeZone:zone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+ const weekdayFmt=new Intl.DateTimeFormat("de-DE",{timeZone:zone,weekday:"short"});
+ const monthFmt=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit"});
+ let ticks=[];
+ if(range==="1T"){
+   ticks=[start,Math.round((start+end)/120000)*60000,end].map(t=>({x:tx(t),label:timeFmt.format(new Date(t))}));
+ }else if(range==="1W"){
+   ticks=times.map((t,i)=>({x:x(i),label:weekdayFmt.format(new Date(t)).replace(/\.$/,"")}));
+ }else{
+   // Place each month label at the centre of its actual observations.
+   const months=new Map();
+   times.forEach(t=>{const p=monthFmt.formatToParts(new Date(t)),yr=p.find(v=>v.type==="year").value,mo=p.find(v=>v.type==="month").value,k=yr+"-"+mo;if(!months.has(k))months.set(k,{first:t,last:t,label:mo});else months.get(k).last=t;});
+   ticks=[...months.values()].map(m=>({x:tx((m.first+m.last)/2),label:m.label}));
+   // A partial month at either edge can collide with its neighbour.
+   // Preserve the actual time scale; omit only a colliding label.
+   ticks=ticks.filter((t,i,a)=>i===0||t.x-a[i-1].x>=22);
+ }
+ const axis=ticks.map((t,i)=>{const xx=t.x,anchor=xx<L+12?"start":xx>W-R-12?"end":"middle";return '<path d="M'+xx+' '+(T+ph)+'v5" stroke="#888"/><text x="'+xx+'" y="'+(H-9)+'" text-anchor="'+anchor+'" fill="#aaa" font-size="'+(range==="1J"?11:13)+'">'+esc(t.label)+'</text>';}).join("");
  const markers=range==="1W"?values.map((v,i)=>'<rect x="'+(x(i)-3)+'" y="'+(y(v)-3)+'" width="6" height="6" fill="'+color+'"/>').join(""):"";
  const svg='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Historischer Kursverlauf" font-family="monospace" font-size="12">'+grid+'<path d="M'+L+' '+T+'V'+(T+ph)+'H'+(W-R)+'" fill="none" stroke="#777"/><polyline points="'+line+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round"/>'+markers+axis+'</svg>';
  rows.push('<div class="market-chart-plot">'+svg+'</div>');
- rows.push(row(seg(" "+(kind==="daily-close"?"Schlusskurse":"Intraday")+" · "+cut(source,w-16),"y")),row(seg(" Zeitraum: "+sgn((values.at(-1)/values[0]-1)*100)+"%","c")),row(seg(" Tief "+num(lo,2)+"  Hoch "+num(hi,2),"dim")));
+ const dateFmt=new Intl.DateTimeFormat("de-DE",{timeZone:zone,day:"2-digit",month:"2-digit",year:"2-digit"});
+ const dates=range==="1T"?dateFmt.format(new Date(times[0])):dateFmt.format(new Date(times[0]))+" – "+dateFmt.format(new Date(times.at(-1)));
+ rows.push(row(seg(" "+dates+(range==="1T"?(hasSession?" · Börsenzeit":" · Datenzeitraum"):""),"dim")),row(seg(" "+(kind==="daily-close"?"Schlusskurse":"Intraday")+" · "+cut(source,w-16),"y")),row(seg(" Zeitraum: "+sgn((values.at(-1)/values[0]-1)*100)+"%","c")),row(seg(" Tief "+num(lo,2)+"  Hoch "+num(hi,2),"dim")));
  if(symbol==="XETR:DAX"&&a?.sourceUrl&&!cached)rows.push(row('<a href="https://dax.feargreedchart.com" target="_blank" rel="noopener noreferrer" class="c"> Quelle: FearGreedChart / Yahoo ↗</a>'));
  return rows;
 }
