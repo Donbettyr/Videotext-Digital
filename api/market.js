@@ -1,0 +1,33 @@
+// Personal, non-commercial evaluation only. Unofficial Yahoo chart endpoint,
+// no contractual availability, data license/redistribution rights not established.
+const SYMBOLS={"XETR:DAX":"^GDAXI","XETR:MDAX":"^MDAXI","XETR:TDXP":"^TECDAX","XETR:SDXP":"^SDAXI","XETR:ADS":"ADS.DE","XETR:AIR":"AIR.DE","XETR:ALV":"ALV.DE","XETR:BAS":"BAS.DE","XETR:BAYN":"BAYN.DE","XETR:BMW":"BMW.DE","XETR:BEI":"BEI.DE","XETR:BNR":"BNR.DE","XETR:CBK":"CBK.DE","XETR:CON":"CON.DE","XETR:DTG":"DTG.DE","XETR:DBK":"DBK.DE","XETR:DB1":"DB1.DE","XETR:DHL":"DHL.DE","XETR:DTE":"DTE.DE","XETR:EOAN":"EOAN.DE","XETR:FME":"FME.DE","XETR:FRE":"FRE.DE","XETR:G1A":"G1A.DE","XETR:HNR1":"HNR1.DE","XETR:HEI":"HEI.DE","XETR:HEN3":"HEN3.DE","XETR:HOT":"HOT.DE","XETR:IFX":"IFX.DE","XETR:MBG":"MBG.DE","XETR:MRK":"MRK.DE","XETR:MTX":"MTX.DE","XETR:MUV2":"MUV2.DE","XETR:QIA":"QIA.DE","XETR:RHM":"RHM.DE","XETR:RWE":"RWE.DE","XETR:SAP":"SAP.DE","XETR:G24":"G24.DE","XETR:SIE":"SIE.DE","XETR:ENR":"ENR.DE","XETR:SHL":"SHL.DE","XETR:SY1":"SY1.DE","XETR:VOW3":"VOW3.DE","XETR:VNA":"VNA.DE","XETR:ZAL":"ZAL.DE","XETR:P911":"P911.DE","XETR:TLX":"TLX.DE","XETR:8TRA":"8TRA.DE","XETR:KBX":"KBX.DE","XETR:DWS":"DWS.DE","XETR:SRT3":"SRT3.DE","XETR:DHER":"DHER.DE","XETR:HAG":"HAG.DE","XETR:LHA":"LHA.DE","XETR:NDX1":"NDX1.DE","XETR:NEM":"NEM.DE","XETR:KWS":"KWS.DE","XETR:WAF":"WAF.DE","XETR:VBK":"VBK.DE","XETR:SFQ":"SFQ.DE","XETR:SZU":"SZU.DE","NASDAQ:NVDA":"NVDA","NASDAQ:AAPL":"AAPL","NASDAQ:MSFT":"MSFT","NASDAQ:GOOGL":"GOOGL","NASDAQ:AMZN":"AMZN","NASDAQ:META":"META","NASDAQ:TSLA":"TSLA","NASDAQ:AVGO":"AVGO","NASDAQ:AMD":"AMD","NASDAQ:NFLX":"NFLX","INDEX:NDX":"^NDX","INDEX:DJI":"^DJI","INDEX:SPX":"^GSPC","INDEX:NKY":"^N225","INDEX:STOXX":"^STOXX50E","INDEX:FTSE":"^FTSE","INDEX:SMI":"^SSMI","EURONEXT:ASML":"ASML.AS","EURONEXT:MC":"MC.PA","OMXCOP:NOVO_B":"NOVO-B.CO","SIX:NESN":"NESN.SW","EURONEXT:TTE":"TTE.PA","EURONEXT:SAN":"SAN.PA"};
+const INDEX=new Set(Object.keys(SYMBOLS).filter(k=>SYMBOLS[k].startsWith('^')));
+const cache=new Map(),pending=new Map();
+async function pull(key,range){
+ const symbol=SYMBOLS[key],interval=range==='1T'?'5m':'1d',period=range==='1T'?'1d':range==='1J'?'1y':'5d';
+ const response=await fetch('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(symbol)+'?range='+period+'&interval='+interval,{signal:AbortSignal.timeout(9000),headers:{Accept:'application/json'}});
+ if(!response.ok)throw Error('HTTP '+response.status);
+ const raw=await response.json(),r=raw?.chart?.result?.[0],m=r?.meta;
+ if(m?.symbol!==symbol||m.instrumentType!==(INDEX.has(key)?'INDEX':'EQUITY'))throw Error('Identity');
+ if(key.startsWith('XETR:')&&(m.currency!=='EUR'||m.exchangeName!=='GER'))throw Error('Exchange');
+ if(key.startsWith('NASDAQ:')&&(m.currency!=='USD'||!['NMS','NGM','NCM','NAS'].includes(m.exchangeName)))throw Error('Exchange');
+ const q=r.indicators?.quote?.[0]?.close;
+ if(!Array.isArray(q)||!Array.isArray(r.timestamp)||q.length!==r.timestamp.length)throw Error('Schema');
+ const points=r.timestamp.map((t,i)=>({time:new Date(t*1000).toISOString(),price:q[i]})).filter(p=>Number.isFinite(p.price)&&p.price>0&&Date.parse(p.time)<=Date.now()+60000).sort((a,b)=>a.time.localeCompare(b.time));
+ if(points.length<2)throw Error('Not enough observations');
+ const time=m.regularMarketTime*1000,price=m.regularMarketPrice;
+ if(!Number.isFinite(time)||time>Date.now()+60000||Date.now()-time>7*86400000||!Number.isFinite(price)||price<=0)throw Error('Invalid timestamp');
+ const last=points.at(-1),prev=points.at(-2);
+ if(range!=='1T'&&Math.abs(last.price-price)/price>0.015)throw Error('Quote/history mismatch');
+ const pct=range==='1T'?null:(price/prev.price-1)*100;
+ return {symbol:key,providerSymbol:symbol,range,source:'Yahoo Finance (Test)',exchange:m.exchangeName,currency:m.currency,asOf:new Date(time).toISOString(),price,pct,kind:range==='1T'?'intraday':'daily-close',points:range==='Q'?undefined:points};
+}
+async function load(key,range){const k=key+':'+range;const c=cache.get(k);if(c&&Date.now()-c.at<600000)return c.value;if(pending.has(k))return pending.get(k);const p=pull(key,range).then(value=>{cache.set(k,{at:Date.now(),value});return value;}).finally(()=>pending.delete(k));pending.set(k,p);return p;}
+module.exports=async(req,res)=>{
+ if(req.method!=='GET')return res.status(405).end();
+ const range=String(req.query.range||'Q'),symbols=String(req.query.symbols||'').split(',');
+ if(!['Q','1T','1W','1J'].includes(range)||symbols.length>13||symbols.some(s=>!Object.hasOwn(SYMBOLS,s))||(range!=='Q'&&symbols.length!==1))return res.status(400).json({error:'invalid request'});
+ const out={},errors={};for(let i=0;i<symbols.length;i+=4)await Promise.all(symbols.slice(i,i+4).map(async k=>{try{out[k]=await load(k,range);}catch(e){errors[k]=String(e.message).slice(0,100);}}));
+ res.setHeader('Cache-Control',Object.keys(errors).length?'no-store':'public, s-maxage=600');
+ return res.status(Object.keys(out).length?200:502).json({quotes:out,errors});
+};
